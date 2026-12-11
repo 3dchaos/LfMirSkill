@@ -37,7 +37,20 @@ source: GxxM2 源码（GameOfGeeM2/M2Engine/{ObjNpc,M2Definition}.pas）
 | 8000–8499 | `U` | `m_UVal[]` | 整数 | 玩家私有 | 注释标「私有」 |
 | 8500–8999 | `T` | `m_TVal[]` | 字符串 | 玩家私有 | 注释标「私有」 |
 | 9000–9499 | `J` | `m_JVal[]` | 整数 | 玩家私有 | 源码注释 **1 天 1 清** |
-| 9500–9999 | `Z` | `m_ZVal[]` | 字符串 | 玩家私有 | 源码注释 **1 天 1 清** |
+| 9500–9999 | `Z` | `m_ZVal[]` | **字符串** | 玩家私有 | 源码注释写「数字型」但代码是 `vString`，**以代码为准** |
+
+**区间表的两处源码细节（易被写成想当然）**：
+
+- `GetValNameNo`（`M2Share.pas:11453`）里，`P/D/M/N/I/G/A/S` 都接受 `0..999`，但 `U/T/J/Z` **只接受 `0..499`**（`nValNo < 500`）。所以 `U600`、`Z700` 是无效编号，会落到名字查询。
+- **`N$` / `S$` / `L$` 被显式排除在编号之外**：`GetValNameNo` 里 `if sValNo[1] = '$' then Exit`。这就是 `N$1`（名字变量）和 `N1`（编号变量）本质不同的地方，不是"两种写法都行"。
+
+### 2.0 `L` 前缀是个例外：只有名字，没有编号
+
+`GetValNameNo` 会把 `L0`~`L999` 映射到 `10000~10999`，但 `GetValNameValue` 的 `case n01 of` **只覆盖到 `9500..9999`**，没有 `10000+` 分支。结果：
+
+- `L0` 会掉进 `case` 之后的**名字查询分支**（`m_ArrayList.GetIndex(UpperCase(sName))`），也就是**把 `L0` 当成列表名叫"L0"**；
+- 所以 `L` 的正确用法是 **`L$名字`**（`GetValNameNo` 因 `$` 直接退出 → 走名字查询），不要写 `L0`、`L1`。
+- `L$` 的读写语义：读不存在返回空串；`INC L$列表 值` 追加（逗号分隔）、`DEC L$列表 值` 删除所有等值元素（见 `script-action-semantics.md` §2.1/§2.2）。
 
 **可直接用的推论**：
 
@@ -113,6 +126,18 @@ source: GxxM2 源码（GameOfGeeM2/M2Engine/{ObjNpc,M2Definition}.pas）
 - `MOV N$目标 <$STR(N$源)>` ✅
 - `MOV N$目标 <N$源>` ❌（缺 `$`，按字面量）
 - `MOV N$目标 <$STR(N$源)` ❌（缺 `>`）
+
+### 5.1 源码里那个 `GetValCompleteFormat` 是坏的
+
+`M2Share.pas:11227`：
+
+```pascal
+Result := (Length(sText) >= 3) and (sText[1] = '<') and (sText[1] = '$') and (sText[Length(sText)] = '>');
+```
+
+`sText[1]` 同时被判为 `'<'` 和 `'$'`，**永远不成立**，函数恒返回 `False`。本源码里凡依赖它的 `boCompleteFormat1` 判断都恒为假。
+
+**这条只说明源码状态，不要据此推断 LF 行为**——LF 很可能是修过的。真正决定"参数是不是变量"的是 `GetVarValue` 里的长度+三符号判断，那个是有效的。
 
 ## 6. 实战判断规则
 
