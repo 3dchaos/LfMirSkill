@@ -53,6 +53,9 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`.
 13. Read `references/script-deadloop-debugging.md` when logs report `[脚本死循环]`, repeated `GOTO` failures, `QManage` timer failures, or a script starts failing after its refresh/call chain grows.
 13a. Read `references/hero-autocall-slave.md` when the request involves hero pets/babies (`RECALLMOB` for heroes, `H.RECALLMOB`, `CHECKSLAVECOUNT`, `H.CHECKSKILL`, `@HeroLearnMagic`, `@OnHeroSlaveDie`, `@HeroSlaveAttack`, hero summon skills), hero pet count/occupancy, or auto-summon features.
 13b. Read `references/dialog-ui-layout.md` when the request involves big-dialog NPC menus built with `OpenBigDialogBox`/`OPENMERCHANTBIGDLG`, `Layout`/`#L0X` regions, `<Text:#L0X~:...>`, `<NewLine:#L0X~>`, `<MText:#L0X~:...>`, or adding/reordering buttons in such menus.
+13c. Read `references/script-engine-internals.md` when the question is "why does this script not branch, jump, or run as written" — label state machine, multi-`#IF` waterfall matching, `#ELSEACT` scope, `#IF (N)` count threshold, `#OR`, `WHILE`/`ENDWHILE` limits, `M.`/`H.`/`PET.`/`BB.` object prefixes, or 10-slot parameter evaluation. This is engine-level mechanism from Delphi source, not manual prose.
+13d. Read `references/script-variable-system.md` when the request involves variable scope or storage: `N$` vs `S$` vs `G` vs `I` vs `A`, `J`/`Z` daily-reset variables, `L$`/`S$`/`N$` list variables, `<$HUMAN(..)>`/`<$GUILD(..)>`/`<$GLOBAL(..)>` dynamic variables, `<$STR()>` unwrapping, or "I wrote a variable but it does not stick".
+13e. Read `references/npc-command-catalog.md` when you need the authoritative command-name list of a M2-family engine: 278 condition names, 729 action names, 727 system variables, 68 NPC function tags, extracted from a GEE/GxxM2 source registration table. Use it to answer "does this engine version have this command" and "is this name a condition or an action"; LF-exclusive commands are not covered.
 14. Inspect the most relevant project files before making claims or edits.
 15. For code/script edits, preserve original encoding and style, and modify only the requested files.
 16. Validate statically after edits with `validate` and targeted searches.
@@ -89,6 +92,14 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`.
 - For hero equipment-driven persistent buffs, treat the hero's equip/unequip/login/death/timer/attack/struck path as one lifecycle, not as isolated callbacks. Keep hero state in its own `N$英雄*` / `S$英雄*` namespace, refresh from `@HeroTakeOnEx`, `@HeroTakeOffEx`, `@HeroLogin`, `@HeroDie`, `@HeroStruckDamage`, and `@HeroAttackDamage`, and clear timers plus cached state when the 14-slot item changes or disappears.
 - `H.ChangeHumAbility ... 3` is a lease, not a permanent write. If the effect must stay up, give it a dedicated renewal timer and rebuild path; do not assume a one-time refresh will survive the engine's own periodic recalculation.
 - In this project, `LockUpdateAbil` can stall hero or pet movement if it is held across a long refresh chain. Keep any lock scope as small as possible, pair it with the immediate `UpdateAbil`, and prefer lock-free refreshes when a feature only needs a final assignment.
+- Multiple `#IF` blocks under one label are a **sequential waterfall**, not parallel tests: the loader creates a new procedure for each `#IF`, and runtime stops at the first block whose conditions pass. A too-broad earlier `#IF` silently shadows every later block under the same label. See `references/script-engine-internals.md`.
+- `#ELSEACT` / `#ELSESAY` belong only to the procedure they appear in. There is no `ELSE IF`; a new `#IF` starts a new procedure and detaches any following else-block.
+- `#IF (N)` is a **count threshold**: pass when at least N conditions hold, not all of them. It is not equivalent to stacking separate `#IF` blocks.
+- A parameter is only treated as a variable when it is longer than 3 characters and contains all of `<`, `$`, and `>` at once. Missing any one symbol makes the whole token a literal, and its integer form becomes `0`.
+- `M.` means **current target**, not "monster". In dialog contexts it is usually nil; in `[@Attack]`/`[@Struck]` callbacks it is the opposing object. Object prefixes are `SELF`/`H`/`HERO`/`O`(master)/`M`(target)/`P`(facing)/`L`(last hitter)/`HM`/`HL`/`PET`/`BB`/`FS`/`BBR`, and an unknown prefix is resolved as a player name.
+- When a prefixed command's object resolves to nil, that single action is skipped and later actions still run. Do not assume a failed `H.xxx` aborts the rest of the `#ACT` block.
+- Variable scope is fixed by prefix: `N$`/`S$`/`P`/`D`/`M` are per-player, `G`/`I`/`A` are global, `J`/`Z` are per-player and reset daily. Using `N$` for a server-wide counter is wrong; use `G`. See `references/script-variable-system.md`.
+- System variables such as `<$LEVEL>` and `<$SERVERNAME>` are read-only. `MOV` into them fails silently; to change an attribute, use the attribute command instead of writing a variable.
 - When Mir200 reports `[脚本死循环] ... 命令:GOTO @label`, do not treat the named label or the word `GOTO` as proof of a recursive cycle. First reconstruct the complete entry path through `QManage`, `#CALL`, and `GOTO`, then distinguish an unbounded cycle from a legitimate path that exceeded the configured jump budget; that path may be acyclic or contain a provably bounded loop. Follow `references/script-deadloop-debugging.md`.
 - Audit both `ScriptGotoCountLimit` and `LimitScriptGotoCount` when they coexist in `!Setup.txt`. Their effective behavior can be engine-version-specific; a large legacy value does not prove that a later low limit is inactive. Keep the effective limit finite and only raise it above the measured legitimate path after reducing avoidable high-frequency work.
 - Do not bulk-convert same-file `#CALL` statements to `GOTO` as a dead-loop fix. The manual documents `GOTO` label dispatch and callback-style `RETURN`, and project logs may report called labels as `GOTO`; changing the spelling does not prove that recursion or jump-budget consumption was reduced. Preserve established call semantics unless a verified engine rule requires a conversion.
@@ -262,6 +273,9 @@ python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/re
 python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/references/sample2-feature-buffs.md"
 python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/references/mir200-256-colors.md"
 python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/references/dialog-ui-layout.md"
+python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/references/script-engine-internals.md"
+python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/references/script-variable-system.md"
+python <skill-dir>\scripts\lf_kb.py inspect "codex-skills/lf-mir200-knowledge/references/npc-command-catalog.md"
 ```
 
 ## Search Guidance
@@ -273,6 +287,7 @@ Use both Chinese feature names and script command keywords:
 - Maps and NPCs: `MapInfo`, `MerChant`, `Npcs`, `MAPMOVE`, `MonGen`
 - Timers and automation: `Robot_def`, `AutoRunRobot`, `RobotManage`
 - Script loop diagnosis: `[脚本死循环]`, `ScriptGotoCountLimit`, `LimitScriptGotoCount`, `#CALL`, `GOTO`, `BREAK`, `RETURN`, `SetOnTimer`, `SetOffTimer`, `QManage`, `OnTimer`
+- Engine mechanics and variables: `#ELSEACT`, `#ELSESAY`, `#OR`, `#IF (N)`, `TrueCount`, `WHILE`, `ENDWHILE`, `tvProfile`, `M.`, `H.`, `PET.`, `BB.`, `FS.`, `<$STR()>`, `$HUMAN`, `$GUILD`, `$GLOBAL`, `N$`, `S$`, `G$`, `J$`, `Z$`, `A$`, `L$`, `每日清零`, `变量作用域`
 - Hero lifecycle triggers: `HeroTakeOnEx`, `HeroTakeOffEx`, `HeroLogin`, `HeroDie`, `HeroStruckDamage`, `HeroAttackDamage`, `H.CHECKUSEITEM`, `H.GetItemFieldValue`, `LockUpdateAbil`, `UpdateAbil`
 - Hero pets/summon: `RECALLMOB`, `H.RECALLMOB`, `CHECKSLAVECOUNT`, `H.CHECKSKILL`, `@HeroLearnMagic`, `<$H.LearnMagicID>`, `@OnHeroSlaveDie`, `@HeroSlaveAttack`, `@HeroSlaveMagicAttack`, `<$H.CurSlaveName>`, `<$H.DIESLAVENAME>`, `@HeroMagSelfFuncX`, `CheckHerolevel`, `<$H.LEVEL>`, `KillCallMob`
 - UI/dialog extensions: `OPENMERCHANTBIGDLG`, `ITEMBOX`, `Text`, `Img`
