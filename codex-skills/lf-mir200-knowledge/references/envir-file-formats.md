@@ -1,13 +1,13 @@
 ---
 name: envir-file-formats
 summary: 源码可验证的 Envir 文本格式——Merchant.txt 14 字段、MonGen.txt 全字段与拆分、MapEvent.txt 事件解码、MapQuest.txt、StartPoint.txt 安全区
-source: GxxM2 源码（GameOfGeeM2/M2Engine/LocalDB.pas 的 LoadMerchant / LoadMonGen / LoadMapEvent / LoadMapQuest / LoadStartPoint）
+source: GXX（GeeM2）老版本源码 GameOfGeeM2/M2Engine/LocalDB.pas 的 LoadMerchant / LoadMonGen / LoadMapEvent / LoadMapQuest / LoadStartPoint —— 与 LF 同源
 ---
 
 # Envir 文本格式（源码级解码）
 
 > **来源**：`LocalDB.pas` 各 `Load*` 函数逐字核对字段读取顺序。字段顺序是**硬编码的读取顺序**，不是按名字匹配，所以**少一个字段就会整体错位**。
-> **边界**：GEE 版本比经典 M2 多出不少扩展字段（国家、内功、G 变量条件等）。LF 版本可能有增减，**以本服引擎帮助文档和实际读盘结果为准**；本文标出的字段名是源码变量名，不是手册里的中文名。
+> **边界**：GXX 是 LF 的同源老版本，字段**读取顺序**（硬编码顺序，不是按名字匹配）大概率被 LF 沿用；但这个老版本比经典 M2 多出不少扩展字段（国家、内功、G 变量条件等），**LF 版本可能有增减，字段个数会变，少一个就整体错位**——以本服引擎帮助文档和实际读盘结果为准。本文标出的字段名是源码变量名，不是手册里的中文名。
 
 **通用读取规则**（所有 Envir 文本一致）：
 

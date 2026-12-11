@@ -1,14 +1,14 @@
 ---
 name: script-variable-system
 summary: Mir200/M2 变量系统全谱——12 个编号区间的作用域与类型、列表变量、动态变量、读取优先级与读写不对称
-source: GxxM2 源码（GameOfGeeM2/M2Engine/{ObjNpc,M2Definition}.pas）
+source: GXX（GeeM2）老版本源码 GameOfGeeM2/M2Engine/{ObjNpc,M2Definition}.pas —— 与 LF 同源
 ---
 
 # 变量系统全谱（源码级）
 
 > **来源**：`ObjNpc.pas` 的 `GetValNameValue`（:5690）、`GetDynamicValue`（:4512）、`SetVarValue`（:4495）、`GetVarValue` 重载组（:4443–:4493）。区间表是引擎硬编码的分派逻辑，不是配置项。
 >
-> **边界**：LF 与 GEE/GOM 在这一层同源，但**数组实际容量、持久化字段、每日清零的触发时机**属于运行期细节，本文只写源码能直接证明的部分；涉及"某变量能否跨天保留""容量多大"时仍需实测或查 `!Setup.txt` / DB 结构。
+> **边界**：GXX 是 LF 的同源老版本，编号区间的**分派逻辑**（哪个前缀落哪个区间、哪段是整数哪段是字符串）属于骨架级实现，LF 基本沿用；但**数组实际容量、持久化字段、每日清零的触发时机**属于运行期细节，会随版本和配置变化。本文只写源码能直接证明的部分；涉及"某变量能否跨天保留""容量多大"时仍需实测或查 `!Setup.txt` / DB 结构。
 
 ## 1. 两大类，别混为一谈
 

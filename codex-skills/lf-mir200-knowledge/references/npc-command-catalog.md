@@ -1,12 +1,12 @@
 ---
 name: npc-command-catalog
 summary: GxxM2/GEE 系引擎 NPC 脚本命令名全量清单（条件/动作/系统变量/NPC 功能标签），由源码 NpcCommon.pas 的 AddObject 注册表直接导出
-source: GameOfGeeM2/M2Engine/NpcCommon.pas（GxxM2 源码，UTF-8 BOM）
+source: GameOfGeeM2/M2Engine/NpcCommon.pas（GXX/GeeM2 老版本源码，UTF-8 BOM）
 ---
 
 # NPC 命令名全量清单（GxxM2 / GEE 系源码导出）
 
-> **来源与边界**：本表由 `GameOfGeeM2/M2Engine/NpcCommon.pas` 中三个 `AddObject` 注册表逐条提取，是**该版本 GEE/GxxM2 引擎**的真实命令名全集。LF/翎风与 GEE/GOM 同属 M2 引擎血脉，命令名高度重叠，但**不是同一份命令表**：判断某个命令在当前 LF 服务端是否存在，仍要以 LF 手册章节和服务端实际表现为准；本表的用途是「确认这版引擎支持什么写法」和「解释同名命令的内部归类」。
+> **来源与边界**：本表由 GXX（GeeM2）老版本源码 `GameOfGeeM2/M2Engine/NpcCommon.pas` 中三个 `AddObject` 注册表逐条提取，是**该老版本基线**的真实命令名全集。GXX 与 LF **同源**，是 LF 所在这条引擎线的早期版本，所以下表是「LF 老基线」而不是「另一套引擎」：LF 后续版本在它之上做增删，**光看本表不能断言 LF 现在没有某命令**。判断某个命令在当前 LF 服务端是否存在，仍以 LF 手册章节和实测为准；本表的用途是「确认这条命令在引擎线上的历史存在与内部归类」。
 
 统计：条件命令 **278** 条，动作命令 **729** 条，系统变量 **727** 条，NPC 功能标签 **68** 条。
 

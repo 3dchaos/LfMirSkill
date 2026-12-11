@@ -1,13 +1,13 @@
 ---
 name: script-data-files
 summary: 脚本数据文件与名单机制——三套路径基准、写入去重规则、检测匹配方式、行号读取、INI 配置读写、缓存与并发风险
-source: GxxM2 源码（GameOfGeeM2/M2Engine/{NpcActionCmd,NpcConditionCmd}.pas）
+source: GXX（GeeM2）老版本源码 GameOfGeeM2/M2Engine/{NpcActionCmd,NpcConditionCmd}.pas —— 与 LF 同源
 ---
 
 # 脚本数据文件与名单机制（源码级）
 
-> **来源**：`NpcActionCmd.pas` 的 `AddList`/`DelList`/`ActionOf{Add,Del}*List`/`ActionOfGetListString`/`ActionOf{Read,Write,Del}ConfigFileItem`，以及 `NpcConditionCmd.pas` 的 `CheckStringList`/`CheckCacheStringList`/`CheckAnsiContainsTextList`。
-> **边界**：文件路径拼接规则、匹配方式、去重逻辑是源码硬编码，跨 M2 家族通用度高；**编码（GBK/UTF-8）与换行处理**跟具体版本和 `DeCodeStringList` 实现有关，改文件前后都要验证。
+> **来源**：GXX（GeeM2）老版本源码 `NpcActionCmd.pas` 的 `AddList`/`DelList`/`ActionOf{Add,Del}*List`/`ActionOfGetListString`/`ActionOf{Read,Write,Del}ConfigFileItem`，以及 `NpcConditionCmd.pas` 的 `CheckStringList`/`CheckCacheStringList`/`CheckAnsiContainsTextList`。
+> **边界**：GXX 与 LF 同源，文件路径拼接规则、匹配方式、去重逻辑属于骨架级实现，跨版本通用度高；**编码（GBK/UTF-8）与换行处理**跟具体版本和 `DeCodeStringList` 实现有关，改文件前后都要验证。
 
 ---
 

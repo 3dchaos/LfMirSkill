@@ -1,13 +1,13 @@
 ---
 name: trigger-labels
 summary: 引擎自动触发的 @标签 全集（242 个）与杀怪触发派发顺序的源码证据——含 @KillMon/@OnKillMob 的真实区别、英雄/宠物分支、$KILLMONNAME 来源
-source: GxxM2 源码（LocalDB.pas:2370-2499 的 m_NoUserSelectList 注册表、ObjBase.pas:42922-43001 的杀怪派发）
+source: GXX（GeeM2）老版本源码 LocalDB.pas:2370-2499 的 m_NoUserSelectList 注册表、ObjBase.pas:42922-43001 的杀怪派发 —— 与 LF 同源
 ---
 
 # 引擎触发标签全集与派发顺序
 
 > **来源**：`LocalDB.pas` 中 `g_FunctionNPC.m_NoUserSelectList.Add('@xxx')` 的完整注册表（242 条），以及 `g_ManageNPC`（4 条）/ `g_MissionNPC`（1 条）。杀怪派发顺序来自 `ObjBase.pas` 的 `Die` 流程。
-> **边界**：这是 **GEE 版引擎**的注册表。LF 可能有增减，但**"哪些标签会被引擎自动调用"这个机制是同一套**。做项目时以 `QFunction.txt` 里实际存在的标签+实测为准，本文用于**判断"我该把逻辑挂在哪个标签上"**。
+> **边界**：这是 **GXX 老版本基线**的注册表（与 LF 同源）。LF 后续版本可能有增减，但**"哪些标签会被引擎自动调用、宿主是哪个 NPC"这个机制是同一套**。做项目时以 `QFunction.txt` 里实际存在的标签+实测为准，本文用于**判断"我该把逻辑挂在哪个标签上"**。
 
 ---
 

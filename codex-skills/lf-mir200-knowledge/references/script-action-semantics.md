@@ -1,13 +1,13 @@
 ---
 name: script-action-semantics
 summary: 动作命令的真实执行语义（源码级）——物品增减、算术多态、动态变量、带参跳转、定时器、消息占位符、文本与列表处理、空实现清单
-source: GxxM2 源码（GameOfGeeM2/M2Engine/NpcActionCmd.pas、ObjNpc.pas、M2Share.pas）
+source: GXX（GeeM2）老版本源码 GameOfGeeM2/M2Engine/{NpcActionCmd,ObjNpc,M2Share}.pas —— 与 LF 同源
 ---
 
 # 动作命令的真实执行语义（源码级）
 
-> **来源**：`NpcActionCmd.pas` 中 721 个 `ActionOfXxx` 实现逐个核对，关键段落逐行读过。
-> **边界**：GEE/GOM 与 LF 同属 M2 血脉，算法同源概率高，但**具体实现细节、默认值、是否被裁剪**必须在本服实测确认。本文标「源码」的结论有出处，标「待实测」的不要当定论。
+> **来源**：GXX（GeeM2）老版本源码 `NpcActionCmd.pas` 中 721 个 `ActionOfXxx` 实现逐个核对，关键段落逐行读过。
+> **边界**：GXX 与 LF **同源**，是 LF 所在这条引擎线的早期基线，算法层面大概率被 LF 沿用；但**具体实现细节、默认值、是否被裁剪或改写**必须在本服实测确认。本文标「源码」的结论有出处，标「待实测」的不要当定论。
 > **配套**：命令名清单见 `npc-command-catalog.md`；变量区间见 `script-variable-system.md`；装载与调度机制见 `script-engine-internals.md`。
 
 ---

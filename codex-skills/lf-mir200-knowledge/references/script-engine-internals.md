@@ -1,14 +1,14 @@
 ---
 name: script-engine-internals
 summary: Mir200/M2 引擎 NPC 脚本的加载与执行机制——标签状态机、条件求值、动作执行、对象前缀、参数槽位、插件干预点
-source: GxxM2 源码（GameOfGeeM2/M2Engine/{LocalDB,ObjNpc,HandleNpcCmds}.pas），与 LF/翎风同属 M2 引擎血脉
+source: GXX（GeeM2）老版本源码 GameOfGeeM2/M2Engine/{LocalDB,ObjNpc,HandleNpcCmds}.pas —— 与 LF 同源，是 LF 所在这条引擎线的早期基线
 ---
 
 # 脚本引擎内部机制（源码级）
 
-> **来源与可信度**：本文内容逐条来自 `GameOfGeeM2/M2Engine` 的 `LocalDB.pas`（脚本装载与解析）、`HandleNpcCmds.pas`（条件/动作调度）、`ObjNpc.pas`（对象转换与变量取值）。这三处的逻辑是 M2 引擎的公共骨架，LF/翎风与 GEE/GOM 在这一层的实现高度一致。
+> **来源与可信度**：本文内容逐条来自 GXX（GeeM2）老版本源码 `GameOfGeeM2/M2Engine` 的 `LocalDB.pas`（脚本装载与解析）、`HandleNpcCmds.pas`（条件/动作调度）、`ObjNpc.pas`（对象转换与变量取值）。GXX 与 LF **同源**，是 LF 所在这条引擎线的早期基线，因此这一层骨架（标签切分、条件求值、动作分派、变量取值）LF 基本原样沿用，可按「同源代码」高置信度使用。
 >
-> **边界**：命令**清单**各家有差异（见 `npc-command-catalog.md`）；但**执行机制**——怎么切标签、怎么求值、怎么跳转、怎么循环——是共用的。用本文解释"脚本为什么不按预期走"比翻手册更快。
+> **边界**：命令**清单**和**默认值/容量**会随版本增删（见 `npc-command-catalog.md`）；**执行机制**是共用骨架。用它解释「脚本为什么不按预期走」比翻手册更快。若 LF 手册与本文冲突，**面向 LF 时以手册为准**，并把冲突报出来。
 >
 > 行号为该源码快照位置，修订版可能偏移 ±2 行，不要拿行号当绝对坐标。
 

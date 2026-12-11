@@ -1,6 +1,6 @@
 ---
 name: lf-mir200-knowledge
-description: Use when answering or modifying LF/LFM2/翎风引擎 Mir200 server scripts, NPC scripts, MapInfo, MonGen, MerChant, QuestDiary, Market_def, Robot_def, item rules, command syntax, engine trigger labels, data/name-list files, or engine help-document questions using the local Markdown manual, sample Mir200 directory, and learned script patterns. Also covers two decompiled-source knowledge layers taken from a GEE/GxxM2 build: script engine internals (loader state machine, #IF waterfall, variable index ranges) and per-command execution semantics (TAKE/GIVE matching, DEC's five dispatch branches, GOTO-with-args, timers, trigger dispatch order). Also covers the bundled 老GOM PG插件使用说明书 (G盾/盘古 PG plugin 3.49: installation, feature switches, PG script commands, anti-cheat settings, troubleshooting).
+description: Use when answering or modifying LF/LFM2/翎风引擎 Mir200 server scripts, NPC scripts, MapInfo, MonGen, MerChant, QuestDiary, Market_def, Robot_def, item rules, command syntax, engine trigger labels, data/name-list files, or engine help-document questions using the local Markdown manual, sample Mir200 directory, and learned script patterns. Also covers source-derived knowledge layers learned from GXX (GeeM2), an older same-origin build of LF: script engine internals (loader state machine, #IF waterfall, variable index ranges), per-command execution semantics (TAKE/GIVE matching, DEC's five dispatch branches, GOTO-with-args, timers, trigger dispatch order), and Envir file formats. Mechanisms transfer to LF; command/field/label lists are an older baseline and must be checked against the LF manual. Also covers the bundled 老GOM PG插件使用说明书 (G盾/盘古 PG plugin 3.49: installation, feature switches, PG script commands, anti-cheat settings, troubleshooting).
 ---
 
 # LF Mir200 Knowledge
@@ -17,6 +17,24 @@ Two manuals are bundled:
 
 - 翎风引擎帮助文档 → `knowledge_base/chapters/001-…` 至 `849-…`（引擎本体：脚本命令、MapInfo、MonGen、物品、颜色、英雄等）。
 - 老GOM PG插件使用说明书 → `knowledge_base/chapters/pg-plugin/`（G盾盘古 PG 插件 3.49：安装、功能开关、PG 脚本命令、防脱机/封号、常见问题），图片在 `knowledge_base/assets/pg-plugin/`。索引 `knowledge_base/index.md` 末尾有该章节的完整目录。
+
+## Source-Derived Layer: GXX Is An Older Same-Origin Build Of LF
+
+Several references in this skill were learned by reading the Delphi source of **GXX / GeeM2** (`GameOfGeeM2/M2Engine/*.pas`). Treat GXX as **the older same-origin build of the same engine line that LF continues**, not as an unrelated engine that merely looks similar. That distinction decides how each conclusion may be used:
+
+| Layer | Confidence | How to use it |
+|---|---|---|
+| Loader/parser (`LocalDB.pas`), condition/action dispatch (`HandleNpcCmds.pas`), variable index ranges, object prefixes, parameter slots | High — shared skeleton, source-proven | Explain "why the script does not behave as written" directly; do not hedge |
+| Command names (`npc-command-catalog.md`), Envir field counts (`envir-file-formats.md`), trigger label registry (`trigger-labels.md`) | Baseline of an older build | Use as "what existed at that point in the line". LF newer builds may add or drop entries, so never conclude "LF does not support X" from absence here |
+| Defaults, capacities, caps, daily-reset timing | Runtime detail | Mark `待实测` (`not yet verified`) unless the LF manual or the actual server confirms it |
+
+Source snapshot used for learning: a Delphi source tree of the GeeM2 engine (`GameOfGeeM2/M2Engine`, roughly 1.8 GB / 60k files), read statically in December 2026. The source itself is **not** redistributed in this repository; only the extracted conclusions are. Line numbers in the references point at that snapshot and may drift by a few lines in other revisions.
+
+Rules for citing this layer:
+
+- When a conclusion comes from source, name the file, e.g. "依据 GXX 老版本源码 `NpcActionCmd.pas` 的 `ActionOfTake` 实现". Never phrase it as "LF 引擎就是这样", because the LF build may differ.- When the LF manual and the GXX source disagree, **the LF manual wins for LF**. The source explains the mechanism; the manual defines the current behavior. Report the conflict instead of silently picking one.
+- When a command exists in the LF manual but is absent from the GXX catalog, treat it as a later addition in the line, not as a fabricated command.
+- When a GXX behavior is missing from the LF manual, do not assume LF inherited it. Say it is observed in the older build and needs confirmation on the LF server.
 
 Do not compile, launch, or run the Mir200 server. Perform static analysis only unless the user explicitly changes that constraint.
 
@@ -55,7 +73,7 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`.
 13b. Read `references/dialog-ui-layout.md` when the request involves big-dialog NPC menus built with `OpenBigDialogBox`/`OPENMERCHANTBIGDLG`, `Layout`/`#L0X` regions, `<Text:#L0X~:...>`, `<NewLine:#L0X~>`, `<MText:#L0X~:...>`, or adding/reordering buttons in such menus.
 13c. Read `references/script-engine-internals.md` when the question is "why does this script not branch, jump, or run as written" — label state machine, multi-`#IF` waterfall matching, `#ELSEACT` scope, `#IF (N)` count threshold, `#OR`, `WHILE`/`ENDWHILE` limits, `M.`/`H.`/`PET.`/`BB.` object prefixes, or 10-slot parameter evaluation. This is engine-level mechanism from Delphi source, not manual prose.
 13d. Read `references/script-variable-system.md` when the request involves variable scope or storage: `N$` vs `S$` vs `G` vs `I` vs `A`, `J`/`Z` daily-reset variables, `L$`/`S$`/`N$` list variables, `<$HUMAN(..)>`/`<$GUILD(..)>`/`<$GLOBAL(..)>` dynamic variables, `<$STR()>` unwrapping, or "I wrote a variable but it does not stick".
-13e. Read `references/npc-command-catalog.md` when you need the authoritative command-name list of a M2-family engine: 278 condition names, 729 action names, 727 system variables, 68 NPC function tags, extracted from a GEE/GxxM2 source registration table. Use it to answer "does this engine version have this command" and "is this name a condition or an action"; LF-exclusive commands are not covered.
+13e. Read `references/npc-command-catalog.md` when you need the command-name list of the GXX baseline (the older same-origin build of LF): 278 condition names, 729 action names, 727 system variables, 68 NPC function tags, extracted from the `NpcCommon.pas` registration table. Use it to answer "did this command exist on the old baseline" and "is this name a condition or an action"; absence here does not prove LF lacks the command, and LF-exclusive commands are not covered.
 13f. Read `references/script-action-semantics.md` when the question is "what does this command actually do" — how `TAKE`/`GIVE` match item names and stack counts, why `DEC` behaves differently each time (five dispatch branches), `VAR`/`CALCVAR`/`LOADVAR`/`SAVEVAR` dynamic variables, `GOTO @label(args|returns)` + `RETURN` + `<$SCRIPTPARAM*>`, `WHILE`/`ENDWHILE` and `LOOPGOTO`/`ENDLOOP`, `PARAM1-9` global slots, `SENDMSG` types and `%s/%x/%y/%m/%d` placeholders, `SETSCTIMER` and `@OnTimer<n>`, `HCALL`, `EXEACTION`, text and list-variable action groups, and the 15 commands that are empty stubs in this engine build.
 13g. Read `references/script-data-files.md` when the request involves name lists, text data files, or INI config from script: `ADDNAMELIST`/`DELNAMELIST`, `CHECKNAMELIST`/`CHECKACCOUNTLIST`/`CHECKIPLIST`, `GETLISTSTRING`, `READCONFIGFILEITEM`/`WRITECONFIGFILEITEM`, cache variants, "list check never matches", or "the list got wiped". It documents the three different path bases (Envir root vs NPC script dir vs absolute) that cause most read/write mismatches.
 13h. Read `references/envir-file-formats.md` when decoding or editing an Envir table field by field: `MerChant.txt` (14 fields, `$` instance-map groups, moving-NPC prerequisites, variable NPC names), `MonGen.txt` (all 18 fields, `LoadGen` file splitting, G-variable conditional spawn), `MapEvent.txt` (9 event types), `MapQuest.txt`, `StartPoint.txt` (circle vs rectangle safe zones), plus the engine load order that decides which file must host a given label.
