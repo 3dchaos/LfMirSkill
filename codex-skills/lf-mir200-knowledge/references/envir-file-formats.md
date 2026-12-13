@@ -275,7 +275,55 @@ if not((Abs(nX1-nX2)=0) or (Abs(nY1-nY2)=0) or (Abs(nX1-nX2)=Abs(nY1-nY2))) then
 
 ---
 
-## 7. 通用陷阱清单
+## 7. `GuardList.txt`：守卫、巡逻与弓箭手
+
+来源：`LocalDB.pas` 的 `LoadGuardList`（约 215–295 行）逐字段核对。文件名固定为 `Envir\GuardList.txt`。
+
+**字段顺序与直觉相反**（`RegenMonsterByName(sMAP, nX, nY, sMonName)` 的参数映射决定）：
+
+```
+<怪物名> <地图名> [x,y|x,y|…] <方向>
+  ①        ②          ③        ④
+```
+
+- **① 怪物名**：直接用 `GetMonRace` 查种族，**必须是 `Monster` 库里存在的名字**，否则整行静默丢弃。
+- **② 地图名**：`MapInfo.txt` 里存在的编号或名字；不存在则 `RegenMonsterByName` 返回 nil，整行无声失败。
+- **③ 坐标**：**必须用 `[ ]` 包起来**，内部可写多个点，`|` 分隔（`[333,266|340,270]`）。只要第一个点，就是站桩守卫；多个点则按怪物类型变成巡逻守卫。
+- **④ 方向**：`GetValidStr3` 按 `空格 / Tab / 冒号` 切，所以 `3` 和 `:3` 都行。
+
+细节：
+
+- 第一字段允许用 `"` 包裹（`"火龙守卫"`），用于名字里带空格的情况。
+- 注释行以 `;` 开头，空行跳过。
+- 多坐标只在 `TMoveSuperGuard` / `TMoveArcherGuard` 上生效；其它类型即使写了多坐标也只站第一个点。
+- 守卫名字颜色不由本文件控制，取 `!Setup.txt` 的 `btGuardNameColor`。
+- 行里只要③不是以 `[` 开头，或①②为空，整行被跳过——**没有报错日志**，这是「配了守卫但不出现」的首要原因。
+
+## 8. Envir 文件全集（源码枚举，104 个真实文件名）
+
+从 `LocalDB.pas` / `M2Share.pas` / `ObjBase.pas` / `ObjNpc.pas` 里所有 `*.txt` 字面量去重得到（已剔掉 `%s%d.txt`、`.txt`、`-Item.txt` 这类拼接残片）。按用途分组，便于「这个功能归哪个文件」的定位：
+
+| 分组 | 文件 |
+|---|---|
+| 地图与刷怪 | `MapInfo` `MonGen` `MapEvent` `MapQuest` `StartPoint` `MiniMap` `NoClearMonList` `MonDropLimitList` `MonHPProgress` `MonSayMsg` `MonSpAbilList` `MoveMapMonToPosDisable` `PreviewItemMonList` `AttackSabukWall` |
+| NPC 与商人 | `Merchant` `Npcs` `GuardList` `GuardPKList` `FireDragonGuard` `MissionPageCaptionList` `PayInfo` `MoveGuardPickItem` |
+| 脚本宿主 | `QFunction-0` `QManage` `QMission-0` `QBatter-0` `Robot` `RobotManage` `UserCmd` |
+| 物品/掉落/价格 | `ItemDescList` `ItemDescTopList` `TzItemDescList` `CustomItemPropertyTextVarList` `EffectItemList` `EffectImageList` `EffectList` `FoundryList` `MakeItem` `EnableMakeItem` `DisableMakeItem` `CustomMoney` `HighestSellingPrice` `LowestSellingPrice` `RevivalItemList` `SkillPowerItemList` `ShopItemList` `GroupItemList` `GroupItemSkillPowerList` `ItemRuleList` `UnbindList` `SpecialCmdList` |
+| 特殊效果物品 | `ParalysisItemList` `MDParalysisItemList` `FrozenItemList` `CobwebWindingItemList` `MagicShieldItemList` `ClientEatItemNameList` `UserData\PoisonWeapon` |
+| 限制与名单 | `DenyAccountList` `DenyChrNameList` `DenyIPAddrList` `DenyIPLocalList` `DenyIPLcoalList` `DenyMachineIDList` `NameFilterList` `InputBoxFilterList` `FilterItemList` `FilterMsgList` `BlackModuleList` `ModuleList` `PlugList` `DisableSendMsgList` `DisableShowItemFromList` `DisableTakeOffList` `DisableMoveMap` `DummyDisableMoveMap` `DisableRangePickItem` `DisableDropToBagItem` `GameLogItemNameList` `AdminList` `VerifyCodeChrs` |
+| 捡取与绑定 | `EnablePickUpItem` `PriorityPickUpItem` `RememberItemList` `ItemBindAccount` `ItemBindChrName` `ItemBindIPaddr` `AllowSellOffItem` |
+| 挂机与假人 | `AutoLoadOffline` `DummyNameList` `DummyHeroNameList` `DummyNoActiveAttackMonList` |
+| 关系解除 | `UnMarry` `UnMaster` `UnForceMaster` `SabukW` |
+| 其它 | `LineNotice` `BoxsList` `GamePetConfigs` `StringList` `.\CastleDir\List` `.\GuildDir\List` `.\RunAddr` |
+
+两处源码级细节：
+
+- **`DenyIPLcoalList.txt` 与 `DenyIPLocalList.txt` 是两个不同的加载点**（`M2Share.pas` 14654 与 14686，各读一个文件），后者的拼写 Lcoal 是源码原始写法。改文件时两个都留着、都写内容，别"顺手修正"——修正任何一个都会让对应加载路径静默失效。
+- `GroupItemList.txt` 由 `GroupItems.pas` 单独加载（套装/物品组体系），不在 `LocalDB` 的常规装载序列里，所以在 `LocalDB` 里搜不到它的读取代码是正常的。
+
+> 只列**本老版本源码里出现过的文件名**。LF 版本有增删，缺席不代表不支持；另有一批配置走 `!Setup.txt`/`Command.ini`/`String.ini`/`Exps.ini`/`GlobalVal.ini`（见 `config-file-map.md`）。
+
+## 9. 通用陷阱清单
 
 | 现象 | 原因 |
 |---|---|
