@@ -65,7 +65,7 @@ When paths are not obvious, run:
 python <skill-dir>\scripts\lf_kb.py --root <root> validate
 ```
 
-If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`.
+If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`. The full expected directory layout (indexes, sample dir, manifest) is in `references/local-layout.md`.
 
 ## Standard Workflow
 
