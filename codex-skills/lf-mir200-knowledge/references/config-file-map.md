@@ -92,7 +92,47 @@ DepthStencil=1
 
 `RunGatePassword` 是三方对齐的：客户端 `Config.ini` → `TClientParam.sRunGatePassWord` → RunGate `Config.ini`。任一处不一致，表现是**能登录、进游戏瞬间掉线**。
 
-## 6. 排错速查
+## 6. GameCenter 的 `[ClearServer]`：开区清理是配置驱动的
+
+总控 `Config.ini` 的 `[ClearServer]` 段决定「一键清理」清什么，三类目标三套键：
+
+```ini
+[ClearServer]
+MyGetTxtNum=4
+MyGetTxt0=...\数据文件\合区清空.txt      ; 清空内容，文件保留
+MyGetTxt3=...\除魔任务\个人任务信息.txt
+MyGetFileNum=1
+MyGetFile0=...\首爆奖励\首爆奖励数据.txt  ; 删除文件本身
+MyGetDirNum=1
+MyGetDir0=...\藏宝阁\数据文件            ; 清空目录内全部文件
+```
+
+- `MyGetTxtN` 清空内容 → 脚本读到空文件，`GetListString`/`CHECKTEXTLIST` 只是「查不到」，不报错；
+- `MyGetFileN` 删文件 → 依赖它的脚本**读文件失败**，必须靠开区模板覆盖补回；
+- `MyGetDirN` 只清目录内文件，目录本身保留；
+- **`*Num` 必须等于条目数**，写了第 6 条却没改 `Num`，第 6 条静默不执行、无报错；
+- 这一段是**绝对路径**，不跟随 `GameDirectory` 推导。
+
+`GameDirectory` 是 `[GameConf]` 段里的路径锚点，跨机部署必须改，否则 GameCenter 拒绝清理并提示「清理数据路径与控制器所在服务端路径不一致」，`SqliteDBName` 也会指向旧机器。
+
+完整开区流程与验证清单见 `server-ops-playbook.md`。
+
+## 7. ApexM2 一类版本在 `Mir200\` 下多出的配置文件
+
+GXX 基线只有五个根配置，实测商业版多出这些（都在 `Mir200\`，与 `M2Server.exe` 同级）：
+
+| 文件 | 作用 | 备注 |
+|---|---|---|
+| `GlobalValDesc.ini` | `[VarG]` 段，`编号=中文说明`，给 G 变量写注释 | 纯文档用途，不影响运行；几十个 G 变量的大版本必备 |
+| `BaseAbil.ini` | 基础属性表 | 实测可为 0 字节空文件，引擎用内置默认 |
+| `LEVELITEM.TXT` | 等级对应物品/奖励表 | 实测可为空 |
+| `GroupItemList.txt` | 物品组/套装定义 | 由 `GroupItems.pas` 加载，非空即有内容 |
+| `!SERVERTABLE.TXT` | 分服表 | 很小，通常一行 |
+| `MSGLIST.TXT` | 消息列表 | 与 `String.ini` 分工不同：前者是消息模板，后者是系统提示串 |
+
+判断方法很简单：**空文件不等于功能不存在**。引擎对这些表都是「有就读，没有或空就用默认」，所以看到 0 字节不要以为坏了，要去看功能实际表现。
+
+## 8. 排错速查
 
 | 症状 | 先查 |
 |---|---|
@@ -104,3 +144,7 @@ DepthStencil=1
 | 进游戏瞬间掉线 | RunGate 密码三处是否一致（客户端 ini / 登录器参数 / RunGate ini） |
 | 客户端静默退出、没有报错窗口 | `ClientData.dat` 缺失或用错版本；必须是 PackClientData 生成的那份 |
 | 多区配置串味 | GameCenter 的总控 `Config.ini` 与各子程序自己的 ini 是两套；子程序只认自己目录那份 |
+| 一键清理没清干净 | `[ClearServer]` 的 `MyGetTxtNum`/`MyGetFileNum`/`MyGetDirNum` 与实际条目数不一致，多出来的条目静默不执行 |
+| GameCenter 报「清理数据路径与控制器所在服务端路径不一致」 | `[GameConf] GameDirectory` 指向的不是当前服务端目录（换机后最常犯） |
+| 开区后首爆记录是空文件而不是「全部未领取」 | 该文件被配成 `MyGetFile`（删文件）却漏了模板覆盖步骤；应属 `MyGetTxt`（清内容）或清理后必须跑替换 |
+| 某个配置表 0 字节，怀疑坏了 | 空表等于「用引擎默认」，功能没坏；先看实际表现再判断 |
