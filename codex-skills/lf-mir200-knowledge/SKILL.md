@@ -43,6 +43,20 @@ That changes the confidence profile:
 | Exact command names not present in the GXX baseline (`GetItemFrom`, `CHECKFENGHAO`/`GIVEFENGHAO`/`RECYCFENGHAO`, `GAMEPOINT`, `COMPARETEXT`, `SENDMOVEMSG`, `SETICON`, `CHECKVAR`/`CALCVAR`/`SAVEVAR`) | Engine-extension marker | Absence from `npc-command-catalog.md` means **added after the baseline**, never "does not exist" |
 | Numbers baked into the live scripts (VIP thresholds, timer IDs, item IDs, map names) | Server-specific | Never copy values; copy the structure |
 
+### Third layer: full config atlas of that same open-zone build
+
+`tianjianjue-2004-config-atlas.md` covers the non-script half of the same server family: the whole `Mir200` directory (795 `.ini`, 5161 `.txt`), triaged into five layers, with **measured** field counts and a restart-vs-reload matrix. Its most consequential output is a field-count correction:
+
+| Table | Old-baseline doc (`envir-file-formats.md`) | Measured on this live build | Consequence |
+|---|---|---|---|
+| `MerChant.txt` | 14 fields | **10 fields** (tail zeros optional, 8/9-field rows exist) | Writing to old column positions puts the appearance code into a numeric slot |
+| `MonGen.txt` | 18 fields | **9 fields** (7-field rows = missing 范围; 14/15-field rows = extended spawn) | Same — misaligned columns spawn nothing or the wrong monster |
+| `MonItems\*.txt` | `物品 数量 概率` | **`概率(1/N) 物品 数量`** plus `#CALL [\爆率系统\...] @label` in 1773/2165 files | Old-format advice silently inverts probability and item name |
+| `ItemRuleList.txt` | flags + prices | **40 flags + one `\|` + 20 numbers (10 min/max pairs)** | Verified against `TItemRules.LoadFromFile` |
+| `EffectList.txt` | — | **45 fields**, 5 material groups × 4 values + offsets + 8 booleans + `EffectDesc` | — |
+
+Rule: on a live build, **count the columns in the actual file before trusting any baseline document**, and when they disagree, this atlas wins for that build while `envir-file-formats.md` stays the semantic reference for names.
+
 Rules for citing this layer:
 
 - When a conclusion comes from source, name the file, e.g. "依据 GXX 老版本源码 `NpcActionCmd.pas` 的 `ActionOfTake` 实现". Never phrase it as "LF 引擎就是这样", because the LF build may differ.- When the LF manual and the GXX source disagree, **the LF manual wins for LF**. The source explains the mechanism; the manual defines the current behavior. Report the conflict instead of silently picking one.
@@ -96,6 +110,7 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`. The full exp
 13l. Read `references/client-launcher-patch.md` when the work involves the launcher, client startup, or patch packaging: why `Client.exe` cannot be double-clicked (two encrypted command-line params), the `TClientParam` layout, `启动游戏.ini` keys, `ClientData.dat` segment layout with `nSize`/`nCrc` and the four UI segments padded to equal length, the three-stage `.pak` password encoding (segment = encoded, external txt = plaintext), `sGamePlanName` required patch, version/CRC checks, and micro-client update fields.
 13m. Read `references/server-ops-playbook.md` when the work is operational rather than script-level: opening a new server zone (清理 → 替换 → 启动, order matters), `Config.ini [ClearServer]` (`MyGetTxt` clears content, `MyGetFile` deletes the file, `MyGetDir` empties a directory — picking wrong breaks the feature silently), the `GameDirectory` path anchor, dead-script detection (`Market_def` file not registered in `MerChant.txt`), stripping payment/ad modules in three layers, the upload sequence, and the GBK/binary-FTP encoding discipline.
 13n. Read `references/script-patterns-in-practice.md` when writing or fixing a real feature: `BREAK` inside a `#CALL`-ed label kills the **caller's** remaining statements (so replace it with a `GOTO` self-loop), empty `#IF` as an unconditional block, sentinel INI row (`进阶节点=999999`) to terminate a level-up loop, dual-track points (cumulative `U237` drives rank, `GAMEPOINT` is spendable), title sync waterfall (highest first, recycle-all-then-grant), timer double-safety plus the timer-ID occupancy map (1–253), `#OR` chaining, date-stamp daily reset, toggle-then-execute-once, the full first-drop reward chain (`GetStringPos`/`GetListString` two-level split/`AddTextListEx`/`DelTextList`/`GetItemFrom` source check/`UpdateItem`+`clearLinkItem`), `T`-variable state slots, and `ISDUMMY` login guard.
+13o. Read `references/tianjianjue-2004-config-atlas.md` when the target is a **live open-zone build** (天剑诀 / ApexM2 family) and the question is about its `Mir200` config files as a whole: which of the 795 `.ini` / 5161 `.txt` are actually configuration, the **measured field counts for that build** (`MerChant` 10, `MonGen` 9, `ItemRuleList` 40 flags + 10 price pairs, `EffectList` 45, `MonSpAbilList` 24, `MonHPProgress` 32), how `MonItems` was converted to `#CALL` drop scripts (1773/2165), the `CustomMagic`/`SmartMonster`/`CustomNPC` client-resource ini section maps, the restart-vs-reload matrix, and 12 measured traps (absolute `D:\MirServer2004\...` paths, SQLite `ApexM2.DB`, empty `GlobalValDesc`, 40 亿 exp overflow, `#NAME?` first rows, `ONKILLMON` dependency, `MagicListAC.Enabled=0` default). Read this **before** `envir-file-formats.md` whenever field positions matter.
 14. Inspect the most relevant project files before making claims or edits.
 15. For code/script edits, preserve original encoding and style, and modify only the requested files.
 16. Validate statically after edits with `validate` and targeted searches.
@@ -104,6 +119,7 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`. The full exp
 
 - Read Mir200 project text as ANSI by default. If the result is garbled, retry UTF-8. Preserve the original encoding when writing files back.
 - `[@OnKillMob]` requires the target map to include `ONKILLMON` in `MapInfo.txt`.
+- World tables (`MapInfo.txt`, `MonGen.txt`, `MerChant.txt`, `Npcs.txt`, `StartPoint.txt`, `MiniMap.txt`, `MapEvent.txt`, `MapQuest.txt`) are read once when M2Server starts and have **no reload command**. Only `MonItems` (`@ReloadMonItems`), NPC scripts (`@c` / `@ReloadNpc`), diary (`@ReloadDiary`), robot files, `AdminList`, `!Abuse`/`Notice`, `MiniMap` (`@ReLoadMinMap`) and the three DBs (`@ReloadItemDB` / `@ReloadMagicDB` / `@ReloadMonsterDB`, which also applies `MonSpAbilList` and `MonUseItems`) can be reloaded live. Telling a user to "reload" a `MapInfo` or `MonGen` edit is always wrong.
 - `[@KillMon]` does not require `ONKILLMON`; do not confuse it with `[@OnKillMob]`.
 - Boss or first-kill logic must match the full monster name from `MonGen.txt`. Do not silently ignore numeric, bracketed, or other suffixes.
 - When the same monster name appears on multiple maps, also check the current map and the relevant stage/state variable before changing global progress.
