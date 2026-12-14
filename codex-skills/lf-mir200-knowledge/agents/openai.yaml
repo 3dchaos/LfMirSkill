@@ -1,7 +1,7 @@
 interface:
   display_name: "LF Mir200 Knowledge"
-  short_description: "LF引擎说明书与Mir200脚本本地知识库"
-  default_prompt: "Use $lf-mir200-knowledge to answer LF/Mir200 engine scripting questions with local docs and sample scripts."
+  short_description: "LF 传奇脚本、地图双端核验、客户端界面及登录器皮肤与补丁"
+  default_prompt: "使用 $lf-mir200-knowledge 核对 LF 传奇脚本、地图、界面或登录器补丁，区分手册依据、样本验证和待实测项。"
 
 policy:
   allow_implicit_invocation: true

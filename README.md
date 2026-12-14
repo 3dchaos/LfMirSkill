@@ -34,12 +34,17 @@ tests/test_install_codex_skill.py  # 安装包与知识库伴随关系测试
 
 ## 能力范围
 
+- [客户端 NewUI](codex-skills/lf-mir200-knowledge/references/client-newui.md) 与 [登录器皮肤](codex-skills/lf-mir200-knowledge/references/launcher-skin.md) 分别覆盖游戏内的控件树和启动前的六页图片流。[inspect_lf_ui.py](codex-skills/lf-mir200-knowledge/scripts/inspect_lf_ui.py) 只读检查 NewUI 头和分组、皮肤结构及 CRC。
+- [最小补丁](codex-skills/lf-mir200-knowledge/references/client-patch-minimal.md) 按实际角色、物品、特效和声音追踪帧依赖。[自由县吃鸡案例](codex-skills/lf-mir200-knowledge/references/lf-battle-royale.md) 区分首测脚本、设计目标和插件待验能力。
+- 直接检索技能随附的经验文档可运行 `python codex-skills/lf-mir200-knowledge/scripts/lf_kb.py search "全爆" --source refs --limit 3`。此模式不依赖本地样本索引，也不把经验记为官方手册。
+
 这个 skill 用于：
 
 - 查询 LF/LFM2/Mir200 说明书中的命令、参数和规则。
 - 检索真实 `样本Mir200` 脚本中的可用写法。
 - 分析 NPC、QuestDiary、MapInfo、MonGen、MerChant、Robot_def、Market_def 等脚本结构。
 - 解析 `MapInfo.txt` 地图链接规则，例如 `0 308,264 -> 0102 3,7` 表示踩到地图 `0` 的 X308 Y264 后进入地图 `0102` 的 X3 Y7。
+- [Mir 地图制作与发布](codex-skills/lf-mir200-knowledge/references/mir-maps.md) 收录 MAP 结构、地图编辑、碰撞、分库、小地图和标字。[check_mir_maps.py](codex-skills/lf-mir200-knowledge/scripts/check_mir_maps.py) 只读比对服务端与多个客户端目录，定位单向通行差异。
 - 从样本脚本中总结入口、条件、动作、状态写回、失败路径等通用经验。
 - 生成并维护 `mir200-thinking.md` 和 `mir200-training.md`，让 skill 可以随着样本持续升级。
 - 学习并沉淀 `Envir` 配置文本的读取规则，例如套装备注、套装属性、特效表、物品规则、物品备注等。
@@ -157,10 +162,10 @@ python codex-skills\lf-mir200-knowledge\scripts\lf_kb.py --root codex-skills\lf-
 
 ## 开发验证
 
-本项目当前使用 Python 标准库实现索引工具和测试。提交前建议运行：
+索引与只读检查使用 Python 标准库。完整测试另需 beautifulsoup4、markdownify 和 html5lib 用于 CHM 转换。可在仓库根目录运行以下检查。
 
 ```powershell
-python -m unittest tests.test_lf_kb -v
+python -m unittest discover -s tests -v
 python codex-skills\lf-mir200-knowledge\scripts\lf_kb.py --root . validate
 ```
 

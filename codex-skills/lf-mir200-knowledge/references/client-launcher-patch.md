@@ -6,6 +6,10 @@ source: GXX（GeeM2）老版本源码 GameOfGeeM2/Launcher/*（uLauncherMain/uCo
 
 # 登录器与补丁（源码级）
 
+启动器窗口和六页图片流见 [loginskin 与 .v8skin](launcher-skin.md)。游戏内界面见 [客户端 NewUI](client-newui.md)。只准备补丁文件夹、裁剪 WZL/WZX、核对人物和特效时见 [资源精简](client-patch-minimal.md)。
+
+交付地图补丁前按 [Mir 地图制作与发布](mir-maps.md) 核对服务端 MapDir、客户端实际读取路径、两端 MAP 哈希、地图分库和标字。保留补丁目录核验与实机加载的不同结论。
+
 > **来源**：`Launcher\uLauncherMain.pas`（启动器本体）、`Launcher\PackClientData.dpr`（补丁数据打包器，源码自带逐段注释）、`Launcher\ConfigClientDef.inc`（`TConfigClient` 结构，由 `Client-HGE\MShare.pas` 自动抽出以保证逐字节一致）、`Launcher\uConfigMain.pas`（配置器）、`Client.dpr` 的参数解析段、`Client-HGE\ClMain.pas` 的 `LoadConfig`。
 >
 > **边界**：GXX 是 LF 的同源老版本。**「登录器→客户端靠命令行传参、配置与资源打包进 ClientData.dat」这套架构是这条引擎线的通用做法**；但段偏移、结构体字段、加密常量随版本会变，**不同版本的 Client.exe 与打包器必须成套使用**，拿 A 版打包器给 B 版客户端做数据，表现是客户端静默退出。

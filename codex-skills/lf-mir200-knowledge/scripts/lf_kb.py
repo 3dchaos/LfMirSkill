@@ -211,6 +211,7 @@ def find_root(start: Path | None = None, explicit_root: str | None = None) -> Re
     candidates: list[tuple[Path, str]] = []
     if explicit_root:
         candidates.append((Path(explicit_root), "--root"))
+        candidates.append((Path(explicit_root) / "codex-skills" / "lf-mir200-knowledge", "--root"))
     env_root = os.environ.get("LF_MIR200_KB_ROOT")
     if env_root:
         candidates.append((Path(env_root), "LF_MIR200_KB_ROOT"))
@@ -486,8 +487,10 @@ def _learning_notes_for_script(labels: list[str], calls: list[dict[str, str]], t
 
 
 def analyze_script_learning(root: Path, rel_path: str) -> dict[str, object]:
+    # Use the same canonical Windows path for the containment and relative-path checks.
+    root = root.resolve()
     path = (root / rel_path).resolve()
-    if root.resolve() not in [path, *path.parents]:
+    if root not in [path, *path.parents]:
         raise ValueError("Path escapes knowledge root.")
     text = read_text(path)
     labels = _extract_script_labels(text)
@@ -953,6 +956,39 @@ def cmd_update(root: Path) -> None:
     print_json({"ok": True, "root": str(root), **counts})
 
 
+def reference_records(folder: Path) -> list[dict[str, str]]:
+    """Read the shipped notes directly, independently of generated manual indexes."""
+    records = []
+    for path in sorted(folder.glob("*.md")):
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        heading = path.stem
+        section = heading
+        start = 0
+        fence = None
+        for i, line in enumerate(lines + ["# "]):
+            marker = re.match(r"^\s*([~`]{3,})", line)
+            if marker:
+                if not fence:
+                    fence = marker.group(1)
+                elif marker.group(1).startswith(fence):
+                    fence = None
+            if i < len(lines) and (fence or not re.match(r"^#{1,2} ", line)):
+                continue
+            if i > start:
+                body = "\n".join(lines[start:i]).strip()
+                if body and not (start == 0 and body.startswith("---") and body.endswith("---")):
+                    records.append({
+                        "source": "refs", "relative_path": "references/" + path.name,
+                        "line": str(start + 1), "title": section, "text": body,
+                    })
+            if line.startswith("# "):
+                heading = section = line[2:].strip()
+            else:
+                section = heading + " / " + line[3:].strip()
+            start = i
+    return records
+
+
 def cmd_search(root: Path, query: str, source: str, limit: int) -> None:
     records: list[dict[str, str]] = []
     if source in ("all", "docs"):
@@ -961,6 +997,10 @@ def cmd_search(root: Path, query: str, source: str, limit: int) -> None:
         records.extend(load_index(root, SAMPLE_INDEX))
     if source in ("all", "mapinfo"):
         records.extend(load_index(root, MAPINFO_LINKS_INDEX))
+    if source == "refs":
+        hits = search_records(reference_records(skill_root() / "references"), query, limit)
+        print_json([{k: v for k, v in hit.items() if k != "text"} for hit in hits])
+        return
     print_json(search_records(records, query, limit))
 
 
@@ -990,7 +1030,8 @@ def main() -> None:
 
     search = sub.add_parser("search", help="Search local docs and sample scripts.")
     search.add_argument("query")
-    search.add_argument("--source", choices=["all", "docs", "sample", "mapinfo"], default="all")
+    search.add_argument("--source", choices=["all", "docs", "sample", "mapinfo", "refs"], default="all",
+                help="refs reads bundled reference sections. all keeps the indexed sources only.")
     search.add_argument("--limit", type=int, default=8)
 
     inspect = sub.add_parser("inspect", help="Print a local knowledge file by relative path.")
@@ -1001,6 +1042,9 @@ def main() -> None:
     learn.add_argument("relative_path")
 
     args = parser.parse_args()
+    if args.command == "search" and args.source == "refs":
+        cmd_search(skill_root(), args.query, args.source, args.limit)
+        return
     root = find_root(explicit_root=args.root).root
     if args.command == "update":
         cmd_update(root)
