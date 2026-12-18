@@ -36,6 +36,7 @@ tests/test_install_codex_skill.py  # 安装包与知识库伴随关系测试
 
 - [客户端 NewUI](codex-skills/lf-mir200-knowledge/references/client-newui.md) 与 [登录器皮肤](codex-skills/lf-mir200-knowledge/references/launcher-skin.md) 分别覆盖游戏内的控件树和启动前的六页图片流。[inspect_lf_ui.py](codex-skills/lf-mir200-knowledge/scripts/inspect_lf_ui.py) 只读检查 NewUI 头和分组、皮肤结构及 CRC。
 - [最小补丁](codex-skills/lf-mir200-knowledge/references/client-patch-minimal.md) 按实际角色、物品、特效和声音追踪帧依赖。[自由县吃鸡案例](codex-skills/lf-mir200-knowledge/references/lf-battle-royale.md) 区分首测脚本、设计目标和插件待验能力。
+- [任务面板与任务压缩](codex-skills/lf-mir200-knowledge/references/mission-page-and-quest-compression.md) 记录 `QMission-0`/`MissionPageCaptionList`/`QManage` 面板体系、`不存在的NPC触发字段` 与 `#CALL` 前导反斜杠 `load fail` 的写法约束、辅助面板恢复顺序、任务一步领奖模板与等级礼包门槛、`StdItems`/`Items.wzl` 图标不可见排查。
 - 直接检索技能随附的经验文档可运行 `python codex-skills/lf-mir200-knowledge/scripts/lf_kb.py search "全爆" --source refs --limit 3`。此模式不依赖本地样本索引，也不把经验记为官方手册。
 
 这个 skill 用于：
