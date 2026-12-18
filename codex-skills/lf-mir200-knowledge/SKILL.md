@@ -1,23 +1,26 @@
 ---
 name: lf-mir200-knowledge
-description: "Use for LF/LFM2/翎风引擎 Mir200 scripts and configuration, 美国大战、准备房、吃鸡缩圈、技能书全爆、登录器皮肤 loginskin/.v8skin、客户端界面 NewUI、补丁精简、地图编辑、双端 MAP 同步、碰撞与卡点、地图补丁、标字和小地图, MapDir, MapInfo, MiniMap, MapDesc, WZL/WZX, NPC, MonGen, MerChant, QuestDiary, Market_def, Robot_def, Envir tables, item rules, triggers, command syntax and data files. Covers M2Server, !Setup.txt, gates, DBServer, LoginSrv, GameCenter, client and launcher configuration, ClientData.dat, PAK settings, zone opening, ClearServer, cleanup and module removal. Consult the packaged LF manual, local samples and GXX/GeeM2 source-derived script execution and resource rules, ApexM2 live-server patterns and the 老GOM PG插件 G盾/盘古 3.49 manual. Check older engine behavior against the target LF version."
+description: "LF/LFM2 翎风传奇 Mir200 服务端脚本与配置、NPC 对话、#CALL、触发与数据表、活动副本和结算、装备技能与爆率、双端 MAP 和 WZL/WZX、NewUI、登录器皮肤及补丁、音效和可选 3D 插件联调。按随附 LF 与 PG 手册、同源旧版实现和目标服样本区分证据。"
 ---
 
 # LF Mir200 Knowledge
 
-## 硬规则：#CALL 文本花括号（禁止再犯，2026-12-18 LDFG 实机确认）
+## #CALL 多标签辅助文本的外层花括号
 
-- 只要一个 `.txt` 含多个 `[@标签]` 并被其它脚本用 `#CALL [..\文件.txt] @标签` 调用（如 `系统功能\老登辅助\辅助.txt`），**必须整份文件只用一对 `{ }`**：`[@首个标签]` 下面一行独占 `{`，**文件最后一行**独占 `}`，中间全部标签都在这一对括号内。
-- **绝对禁止**在中间某个标签（如 `[@辅助功能]` 的展示段结束处）加 `}`：那不是"给每个标签配对"，而是把后面的标签全部踢出脚本块。表现为 `load fail @辅助功能` 或面板能开但点任何链接都报 `NPC:QFunction; 不存在的NPC触发字段:@xxx`。
-- 也不要给这种多标签文件做"每个标签各自一对 `{ }`"或平铺时乱加括号；只有单标签文件、或 `QuestDiary/通用NPC/*.txt` 这种自带 NPC 主脚本文件才用各自的块。
-- 修改后必须跑 `python tools/mir200-scriptcheck.py`，`wraps` 一节对每个 #CALL 辅助文件核对"第 2 行 `{` + 最后一行 `}`"；`blocks` 深度为 0 不代表块包住了全部标签。
+- 对采用外层块的多标签 `#CALL` 辅助文本，第一行 `[@首个标签]`，第二行独占 `{`，最后一行独占 `}`。一对花括号包住全部标签。先对照目标服能正常调用的同类文件，区分独立 NPC 主脚本和被调辅助文本。
+- 在菜单展示段后过早写 `}` 会把后续标签落在块外。典型症状是入口能开，点链接才报「不存在的 NPC 触发字段」。遇到 `load fail` 还要检查 `#CALL` 的路径基准、编码和入口标签。
+- 不要批量给每个标签各加一对花括号。先确认首尾位置和全部标签的覆盖范围，括号总数平衡仍可能有标签在块外。
+- 若目标工程提供 `tools/mir200-scriptcheck.py`，修改后复查 `wraps` 和 `blocks`。没有该工具时直接核对实际被调文件，逐一检查菜单链接指向的标签。
 
-## 客户端、地图与玩法入口
+## 按症状查阅
 
 - 制作或更换地图，查 [地图制作与发布](references/mir-maps.md)。从同一份定稿分发，使用 [双端只读核对](scripts/check_mir_maps.py) 比对实际 MapDir 与所有客户端落地目录。客户端能走、服务端阻挡会卡步或回弹。
 - 准备登录器补丁、免客户端测试或缩小资源体积，查 [按用途精简资源](references/client-patch-minimal.md)。先确认用户要的是补丁目录还是生成物。保留图号、帧序与动态依赖。
 - 游戏内主界面、红蓝球、人物状态及内挂设置，查 [客户端 NewUI](references/client-newui.md)。启动前“开始游戏”、注册等六页，查 [登录器皮肤](references/launcher-skin.md)。用 [只读结构检查](scripts/inspect_lf_ui.py) 区分两类文件。NPC 脚本窗口另见 [对话框](references/dialog-ui-layout.md)。
-- 规划单职业大逃杀、实物技能书、党派、圈线、死亡观战、管理和奖励，查 [美国大战自由县案例](references/lf-battle-royale.md)。区分设计、已生成脚本、离线回放、实机与插件待验项。
+- 准备房、多人副本、吃鸡缩圈、机器人、重连与结算串局，查[活动调度与最小回放](references/lf-battle-royale.md)。
+- 物品改名、直爆、技能书全爆、装备联动、称号、仓库和重复发奖，查[物品与收益核对](references/mir-item-lifecycle.md)。
+- NPC 仍显示二维外观、装备挂点偏移、武器裁切或贴图不兼容，查[可选 3D 资源联调](references/client-3d-assets.md)。
+- 插件命令未注册、旧配置回写、增量包与实际客户端不一致，查[版本核对与回退](references/lf-release-checks.md)。用[只读补丁检查](scripts/check_lf_patch.py)核对清单及音效表。
 - 搜索随技能分发的经验文档可运行 `python <skill-dir>/scripts/lf_kb.py search "关键词" --source refs --limit 3`。结果给出技能相对路径和起始行。具体命令参数再对照 LF 手册与目标版本。
 - 任务/指引面板（`QMission-0`、`MissionPageCaptionList`、`QManage` 的 `OpenMissionDlg`/`ADDBUTTON`）、`不存在的NPC触发字段` 报错、`#CALL` 带前导反斜杠导致 `load fail`、辅助面板打不开、任务一步化压缩与等级礼包门槛、装备图标不可见排查，查 [任务面板与任务压缩](references/mission-page-and-quest-compression.md)。
 
@@ -203,9 +206,9 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`. The full exp
 - Do not bulk-convert same-file `#CALL` statements to `GOTO` as a dead-loop fix. The manual documents `GOTO` label dispatch and callback-style `RETURN`, and project logs may report called labels as `GOTO`; changing the spelling does not prove that recursion or jump-budget consumption was reduced. Preserve established call semantics unless a verified engine rule requires a conversion.
 - `SetOnTimer` without an execution-count argument repeats indefinitely until `SetOffTimer`. High-frequency handlers should perform a cheap state check and call the full refresh only when the equipped object changed or a lifecycle event set a dirty flag. Adding `BREAK` or preventing duplicate timer registration does not reduce the work performed by an already repeating timer.
 - When replacing a repeating full refresh with a dirty check, audit every explicit-duration effect and recurring action that the old refresh was renewing. Treat `ChangeHumAbility`, `AddHumNewValue`, `ChangeSpeed`, and `ChangeState` time arguments as leases: keep the full refresh for state changes, add a small unchanged-state renewal label for leases and intentional periodic work, and stop the timer on cleanup so leases expire naturally. Do not make effects indefinite unless every removal path can safely remove only that feature's contribution.
-- For buff/head-icon art resources, verify the resource table's index base before writing script numbers. In 老登军鼓, `EffectImageList.txt` image-file references were corrected to start from `0`, so `SetArrBuff`/`SETICON` file indexes should follow the local table rather than assuming `1`; clear stale icons before rebuilding (`CloseArrBuff`, `SETICON n -1`) and do not put chat `SENDMSG` or branch-stopping `BREAK` inside refresh/helper paths where timer refreshes or later description branches still need to run.
+- Verify the index base in `EffectImageList.txt` with a known icon before setting `SetArrBuff` or `SETICON`. Clear stale icons before rebuilding. Test refresh, expiration and the next branch. Repeated timer refreshes should neither print proc notices nor end unrelated branches.
 - Keep player-facing `SetArrBuff` hover text and `ItemDescList.txt` remarks at the gameplay layer: equipped slot, direction/build, trigger skills, visible effect, quality unlock, and player feedback. Do not expose developer-maintenance details such as refresh intervals, temporary stat durations, audit/recheck wording, cleanup internals, script recovery, or diagnostic records unless the surface is explicitly GM/admin-only.
-- For feature proc chat feedback, use the project quiet flag that already controls similar player notices. In the 老登 project,军鼓 proc printing uses flag `[63]`; do not accidentally reuse unrelated quiet flags such as `[61]` without checking local helper scripts.
+- Trace a proc notice from the player toggle to its saved flag and the final `SENDMSG`. Test the toggle both ways and confirm unrelated notices are unchanged. Resolve flag numbers from the target scripts.
 - For target-side debuffs in `样本2Mir200`, use the target prefix consistently (`M.` or named-player prefix), write a target-side marker such as `S$咒蛊术`, show the target-side buff icon, and force target-side recalculation. Sample patterns include `咒蛊术`, `体态压迫`, `撕裂`, `失心锁`, and `邪爆符`.
 - For assignment-style commands that overwrite a whole attribute, such as `ChangeSpeed` or `H.CHANGESPEED`, never let login, equipment, buff, or feature scripts write competing final values. Keep one contribution variable per source, reset/recalculate the aggregate whenever state changes, and issue one final assignment per script subject. A player uses `ChangeSpeed`; a hero uses `H.CHANGESPEED`; these are separate subjects and each needs its own final-write label. When a feature is removed, set its contribution back to `0` and call the same aggregator; do not undo it by assigning only a base value in another branch.
 - For script multiplier commands that set a whole rate, such as `KILLMONEXPRATE`, `POWERRATE`, and `KILLMONBURSTRATE`, separate overwrite sources from additive element sources. Activity, consumable, title/rank, and permanent-code benefits should write their own contribution variables and call one final settlement label that applies the winning/aggregate command value. Equipment, drum, and hidden-element bonuses that the manual defines as additive, such as `AddHumNewValue 26` kill-exp rate or `AddHumNewValue 11` kill-drop rate, should stay in the additive layer instead of issuing another direct multiplier command.
@@ -252,7 +255,7 @@ When working inside a Mir200 repo, build a small project model before editing:
 2. Read user-mentioned design docs, then search `docs/` for nearby specs if the request references a feature name.
 3. Extract durable facts into the working notes: stage variables, map groups, key entry scripts, trigger labels, manual chapters, and validation commands.
 4. If those facts are reusable beyond one task, update this skill or a reference file with the rule, not the session narrative.
-5. If a Mir200 project uses both HTTPS and SSH remotes for the same GitHub repo and HTTPS fails with `Failed to connect to github.com port 443`, verify the branch and remote URLs, then push the same branch through the configured SSH remote instead of changing code or rewriting history.
+5. Keep private paths, transcripts, credentials, live data, campaign names, fixed IDs and tuning values out of shared examples. Document a symptom, evidence, applicable versions, a minimal counterexample and a repeatable check. Updating a local skill does not itself authorize publishing it.
 
 ## Script Deep Dive Workflow
 
@@ -261,7 +264,7 @@ When the user names one Mir200 sample script for deep learning:
 1. Run `learn-script` on that file first.
 2. Read the report in this order: labels, calls, flags, input controls, item boxes, timers, variables, manual topics, learning notes.
 3. Cross-check every reported manual topic against the official chapter before turning it into advice.
-4. Promote only repeated findings into `mir200-thinking.md` or this skill.
+4. Promote repeated findings into durable topic guides. Keep hand-written notes outside generated training files.
 5. Record script-specific observations in `references/script-deep-dives.md`.
 6. Keep the training artifact small and reusable; do not copy the full script into the skill.
 
@@ -289,12 +292,12 @@ For this repository pattern, remember these reusable lessons:
 - For random in-script list choice, use `MOVR` to generate an index, then read `L$` by that index. The sample `样本Mir200/Envir/Market_def/酒馆/翔天-3.txt` uses `MOV L$合英雄 [...]`, `MOVR N$抽44 0 5`, then `GIVE <$STR(L$合英雄[<$STR(N$抽44)>])> 1`.
 - Do not invent function-style constants such as `<$MAPTITLE(<$STR(A91)>)>`. The manual documents `<$MapTitle>` as the current player's map name and `<$HMapTitle>` as the hero's current map name in `knowledge_base/chapters/642-脚本变量大全.md`; it does not document a parameterized map-code-to-title function. When a script randomly chooses a destination map code and must announce its display title, derive the title from confirmed project data, for example by maintaining a same-index `L$` display-name list beside the same-index `L$` map-code list built from `MapInfo.txt`.
 - `RANDOM n` is a condition/probability gate, not a value assignment tool, and in Mir-style scripts it is commonly used as a `1/n` chance gate. Do not feed a percent-style variable such as `15/25/35/45` directly into `RANDOM`, because larger values lower the chance. For positive percentage gates, use the documented `RANDOMEX 子 母`, for example `RANDOMEX <$STR(N$触发几率)> 100`; use `MOVR` when a numeric random value must be stored.
-- For mutually exclusive percent outcomes with a stored random value, draw `MOVR N$随机 1 100` and order threshold checks deliberately. A descending `LARGE` chain with `BREAK` after every `GOTO` maps cleanly to ranges, for example in the 老登偷窃 module: `LARGE N$偷窃随机 39` means 40-100, `LARGE ... 19` means 20-39 after the first branch is skipped, `LARGE ... 2` means 3-19, and the final unconditional branch means 1-2. Recompute the actual ranges from the ordered gates instead of assuming the written numbers are the percentages.
+- For mutually exclusive percent outcomes, verify both endpoints of `MOVR` in the target build. If the confirmed domain is 1–100 inclusive, descending strict `LARGE` tests against 39, 19 and 2, with an exit after each match, produce 40–100, 20–39, 3–19 and 1–2. Test each threshold and both neighbors. Recompute weights when the domain changes.
 - `GetRandomText` is for file-backed random lines into documented `S`/`A` variables, per `438-取得随机字符串.md`. Prefer `L$` when the candidates are an in-script static list; prefer `GetRandomText` only when the candidates belong in a text file.
 - In `QFunction-0.txt`, treat labels as engine callbacks: `@ButtonClickX` from `ADDBUTTON`, `@CustomButtonClick` from reserved UI buttons, `@MinMapCustomButtonClickX` from minimap buttons, `@StdModeFuncX` from item `AniCount`, `@ItemUpgrade` from gem upgrade, and `@AddBag` from items entering the bag. Do not rename or repurpose them without checking the official trigger chapter.
 - The official `667-物品进入背包触发.md` warns not to write recycling logic directly inside `@AddBag`; dispatch to guarded helper scripts and keep pickup/link/update behavior narrow.
 - Millisecond timers started by `SetOnTimerEx` fire `[@OnTimerExX]` in `MapQuest_def/QManage.txt`; ordinary `SetOnTimer` fires `[@OnTimerX]`. Audit both the start point and the QManage handler before changing timer IDs or intervals.
-- For feature panels like `样本Mir200/Envir/QuestDiary/系统功能/老登辅助/辅助.txt`, read UI flags and action labels as one map: `<$flag(n)>` renders current state, `check [n]` chooses the toggle branch, `SET [n]` writes the state, and `reset [start] count` can clear a contiguous flag range.
+- For feature panels, read UI flags and action labels as one map: `<$flag(n)>` renders current state, `check [n]` chooses the toggle branch, `SET [n]` writes the state, and `reset [start] count` can clear a contiguous flag range.
 - For per-character paid helper toggles, prefer saved private variables such as `U10` when state must survive relog. Add the switch in the helper panel, guard enabling with `CHECKGOLD 数量`, reset any tick counters when toggling, and use `SENDMSG` for non-blocking status/failure notices when the feature should not interrupt play.
 - If a shared millisecond timer such as `TimerEx7` already drives a workflow, do not change its interval just to add a slower periodic charge. Keep the existing `SETONTIMEREX` interval, add a small per-player counter, and run the paid action only every N ticks; pair the start point with a `#CALL` from `MapQuest_def/QManage.txt` to a focused helper label.
 - In attack-trigger protection logic, first confirm the current target is a player with `CHECKCURRTARGETRACE = 0`, then read the target player's saved state with `C.` syntax such as `EQUAL <$C.STR(U10)> 1`. Do not replace a global switch with another global variable when the design is per-character.
@@ -308,17 +311,17 @@ For this repository pattern, remember these reusable lessons:
 - For rebirth/class-reset flows like `样本Mir200/Envir/Market_def/云隐宗师.txt`, copy parameters to variables first, then verify hero state, bag space, level caps, and resource items before `CHANGEJOB`, `RENEWLEVEL`, `CLEARSKILL`, or storage deletion.
 - Hero-side commands often need the `H.` prefix, such as `H.RENEWLEVEL`, `H.CLEARSKILL`, and `H.TAKEBAGITEM`; check the relevant manual chapter before assuming the player-side command applies to the hero.
 - For batch reward loops like `样本Mir200/Envir/QuestDiary/系统功能/冶炼金矿.txt`, initialize loop counters before `While`, keep the guard branch separate from the reward branch, and write each reward counter explicitly.
-- For persistent list editors like `样本Mir200/Envir/QuestDiary/系统功能/老登辅助/存仓.txt`, use `L$` for in-memory list work and text files for durable per-player storage; render text into `S$` separately from the stored list.
+- For persistent list editors, use `L$` for in-memory list work and text files for durable per-player storage; render text into `S$` separately from the stored list.
 - For personal timers, pair `SetOnTimer n seconds` / `SetOffTimer n` in the feature script with `[@OnTimer<n>]` in `MapQuest_def/QManage.txt`. Do not change one side without checking the other.
 - For `ITEMBOX` / `BOXITEM` flows, verify item ownership lifecycle: check the box item exists, bind it with `SetUpgradeItem`, mutate it, call `UpdateItem`, then `ReturnBoxItem`; every failure path that leaves an item in the box should return it.
 - For script-generated equipment whose source must be visible client-side, bind the just-given item before mutation: `GIVE` -> `LINKGIVEITEM` -> `SetItemFrom -1 ...` -> `updateitem -1` -> `clearLinkItem`. The manual warns `LINKGIVEITEM` only binds the last successfully given item and must be paired with `clearLinkItem`; also verify the launcher/client hint files expose `[ItemFrom]` and the relevant `ItemFrom*` text labels.
 - For two-slot transfer flows like `样本Mir200/Envir/QuestDiary/系统功能/装备转移.txt`, audit both boxes as one transaction: verify compatible `<$BOXITEM[n].STDMODE>`, charge costs before random success, read old add-values/new-element values, clear the source, apply to the target, copy item states/custom text deliberately, `UpdateItem` both boxes, then `ReturnBoxItem` or `DelBoxItem` on every terminal path.
 - Per `397-自定义OK框.md`, avoid reusing custom OK-box IDs between QFunction and NPC scripts in the same interaction surface. If a script serializes equipment, copy normal add-values, element values, source fields, and custom text as separate ranges, then update or clear the linked item explicitly.
 - For `INPUTTEXT` / `INPUTNUM` controls, trace the input ID to `<$NPCINPUT(id)>` and any submit button that names that ID. The official input chapter still tells scripts to validate submitted data server-side, so do not trust only the client-side min/max or prompt text.
-- For worn-item service costs like `样本Mir200/Envir/QuestDiary/系统功能/老登辅助/探测.txt`, combine `CHECKITEMW` with position-specific mutation: check the equipped item, run the action, `ChangeItemDura <pos> - value`, `UpdateItem <pos>`, then remove with `TakePosW <pos>` only after a follow-up durability check confirms it is exhausted.
+- For worn-item service costs, combine `CHECKITEMW` with position-specific mutation: check the equipped item, run the action, `ChangeItemDura <pos> - value`, `UpdateItem <pos>`, then remove with `TakePosW <pos>` only after a follow-up durability check confirms it is exhausted.
 - `FindMonPoint` returns the nearest matching monster on the specified map. For locator panels, initialize every display variable to a known fallback such as `未知`, then overwrite only successful matches; for suffix variants, write explicit `#OR` checks or use documented count commands with suffix-ignore options only when that is intended.
 - Treat admin/helper menus such as `样本Mir200/Envir/QuestDiary/系统功能/帮助菜单.txt` as mixed surfaces. Separate real player-facing entry points from `ISADMIN`-guarded GM probes, commented test calls, and temporary repair labels before promoting their patterns into production advice.
-- For pet/slave storage like `样本Mir200/Envir/QuestDiary/系统功能/老登辅助/存储仆从.txt`, derive capacity from official skill state (`GetMagicInfo`) and current slave count before mutating state. Validate names with `CHECKSLAVENAME`, kill stored pets with `KillCallMob`, persist the `L$` list back to a saved variable or text file, and use `RECALLMOB` with an explicit owning skill type when restoring.
+- For pet/slave storage, derive capacity from official skill state (`GetMagicInfo`) and current slave count before mutating state. Validate names with `CHECKSLAVENAME`, kill stored pets with `KillCallMob`, persist the `L$` list back to a saved variable or text file, and use `RECALLMOB` with an explicit owning skill type when restoring.
 - Robot scheduled labels in `RobotManage.txt` should be treated as environment automation, not NPC dialog. Gate stage-dependent spawns with project state such as `G0`, check existing monster counts before `MonGenEx`, clean maps or lists deliberately (`CLEARMAPMON`, `CLEARNAMELIST`), and end each scheduled branch with `BREAK` after the intended action.
 - For monster strengthening tasks, inspect `Monster` DB schema before updating values. In `GEEM2.db`, useful fields include `Lvl`, `HP`, `AC`, `MAC`, `DC`, `DCMAX`, `MC`, `SC`, `SPEED`, `WALK_SPD`, and `ATTACK_SPD`.
 - `QMission-0.txt` task pages should prefer direct labels over dispatcher labels. For progress pages such as `[@世界当前进度]`, repeat `#IF EQUAL G0 n` / `#SAY ...` / `#ACT BREAK` in the same label and keep fixed detail pages reachable by `<文本/@标签>` links.
@@ -343,7 +346,7 @@ For this repository pattern, remember these reusable lessons:
 
 Use this loop when the user asks the skill to learn, train, self-upgrade, or extract reusable experience from `样本Mir200` or a real Mir200 project:
 
-1. Run `update` to rebuild indexes, thinking, and the training course.
+1. Use `update` to rebuild indexes. With local sample records it also replaces the two generated training files. Searches can build missing indexes without overwriting the guides.
 2. Inspect `references/mir200-training.md`.
 3. Pick one lesson at a time, starting from entry/dispatch and ending at combined systems.
 4. Inspect the listed sample files and write down: entry, guards, actions, state writeback, failure path.
@@ -361,7 +364,7 @@ Run from any directory under the knowledge root, or pass `--root`.
 ```powershell
 python <skill-dir>\scripts\lf_kb.py update
 python <skill-dir>\scripts\lf_kb.py validate
-python <skill-dir>\scripts\lf_kb.py learn-script "样本Mir200/Envir/QuestDiary/系统功能/老登辅助/辅助.txt"
+python <skill-dir>\scripts\lf_kb.py learn-script "样本Mir200/Envir/QuestDiary/<目录>/<脚本>.txt"
 python <skill-dir>\scripts\lf_kb.py search "CHECKITEM GIVE 装备回收" --source all --limit 8
 python <skill-dir>\scripts\lf_kb.py search "MAPMOVE" --source sample --limit 5
 python <skill-dir>\scripts\lf_kb.py search "0 308 264 0102" --source mapinfo --limit 5
@@ -437,7 +440,7 @@ python scripts\import_manual_section.py --source "<extracted-chm-dir>" --section
 
 Re-running the same command replaces the section in place, so it is safe to refresh the manual after a version bump.
 
-After updating, use the regenerated `references/mir200-thinking.md` as the local thinking summary. It should be updated from real scripts, not from memory.
+Use `references/mir200-thinking.md` as a snapshot. Compare it with the active server scripts before applying a sample-specific rule.
 
 Use `references/mir200-training.md` as the course map for continued improvement. Each lesson names signals, sample files, and reading focus so a future agent can keep practicing without needing the original conversion context.
 

@@ -1,6 +1,6 @@
 # Mir200 Script Thinking
 
-Generated from the live `样本Mir200` scripts.
+Derived from a local `样本Mir200` snapshot. The public package omits those scripts. Use the example paths as search hints and confirm behavior against your own samples.
 
 ## Principles
 
@@ -77,5 +77,3 @@ Generated from the live `样本Mir200` scripts.
 2. Rebuild this summary from the current sample scripts.
 3. Rebuild `mir200-training.md` so the learning course follows current examples.
 4. Read this file before answering new Mir200 questions.
-
-Source root: `D:\wangsiProject\LF知识库搭建`

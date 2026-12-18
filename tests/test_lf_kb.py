@@ -291,6 +291,37 @@ class LfKnowledgeBaseTests(unittest.TestCase):
         self.assertEqual(entry_lesson["examples"][0]["relative_path"], "样本Mir200/Envir/Market_def/比奇城/老兵-0.txt")
         self.assertIn("入口", entry_lesson["thinking_focus"][0])
 
+    def test_indexing_preserves_course_on_search_and_sample_free_update(self):
+        from unittest.mock import patch
+        from lf_kb import DOCS_INDEX, load_index, write_indexes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "knowledge_base" / "chapters").mkdir(parents=True)
+            skill = root / "skill"
+            notes = skill / "references"
+            notes.mkdir(parents=True)
+            guides = [notes / "mir200-thinking.md", notes / "mir200-training.md"]
+            for path in guides:
+                path.write_text("shipped", encoding="utf-8")
+            write_indexes(root, skill_dir=skill)
+            self.assertEqual([p.read_text(encoding="utf-8") for p in guides], ["shipped"] * 2)
+
+            sample = root / "样本Mir200" / "Envir" / "QuestDiary" / "demo.txt"
+            sample.parent.mkdir(parents=True)
+            sample.write_text("[@main]\\n#IF\\n#ACT\\nGIVE 测试物品 1", encoding="utf-8")
+            (root / ".codex-kb" / "indexes" / DOCS_INDEX).unlink()
+            with patch("lf_kb.skill_root", return_value=skill):
+                load_index(root, DOCS_INDEX)
+            self.assertEqual([p.read_text(encoding="utf-8") for p in guides], ["shipped"] * 2)
+
+            counts = write_indexes(root, skill_dir=skill)
+            self.assertGreater(counts["sample"], 0)
+            for path in guides:
+                text = path.read_text(encoding="utf-8")
+                self.assertNotEqual(text, "shipped")
+                self.assertNotIn(str(root), text)
+
     def test_update_writes_thought_summary_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

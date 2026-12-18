@@ -687,7 +687,7 @@ def build_training_course(records: list[dict[str, str]]) -> dict[str, object]:
                 "practice": [
                     "先用 search 查同类关键词，再 inspect 最相关的样本。",
                     "写出入口、条件、动作、状态回写、失败路径五项笔记。",
-                    "把可复用经验补进 mir200-thinking.md 或重新运行 update 生成。",
+                    "把可复用经验写进独立主题文档。用原始样本复核后再更新生成的课程。",
                 ],
             }
         )
@@ -764,8 +764,6 @@ def render_thoughts_markdown(summary: dict[str, object], root: Path) -> str:
             "2. Rebuild this summary from the current sample scripts.",
             "3. Rebuild `mir200-training.md` so the learning course follows current examples.",
             "4. Read this file before answering new Mir200 questions.",
-            "",
-            f"Source root: `{root}`",
         ]
     )
     return "\n".join(lines).strip() + "\n"
@@ -791,7 +789,7 @@ def render_training_markdown(course: dict[str, object], root: Path) -> str:
         "1. Start with lesson 1 and inspect each listed sample file.",
         "2. For each file, trace entry, guards, actions, state writeback, and failure path.",
         "3. Compare the sample against the manual before copying command syntax.",
-        "4. Add new reusable observations to `mir200-thinking.md`, then run `update` to refresh generated summaries.",
+        "4. Keep reusable notes in separate topic guides. Only regenerate the course from the intended local samples.",
         "",
         "## Lessons",
         "",
@@ -821,7 +819,6 @@ def render_training_markdown(course: dict[str, object], root: Path) -> str:
         for item in lesson.get("practice", []):
             lines.append(f"  - {item}")
         lines.append("")
-    lines.extend(["", f"Source root: `{root}`"])
     return "\n".join(lines).strip() + "\n"
 
 
@@ -839,13 +836,12 @@ def write_indexes(root: Path, skill_dir: Path | None = None) -> dict[str, int]:
     (out_dir / THOUGHTS_INDEX).write_text(json.dumps(thought, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / TRAINING_INDEX).write_text(json.dumps(course, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    skill_dir = skill_dir or skill_root()
-    thought_md = skill_dir / "references" / "mir200-thinking.md"
-    thought_md.parent.mkdir(parents=True, exist_ok=True)
-    thought_md.write_text(render_thoughts_markdown(thought, root), encoding="utf-8")
-    training_md = skill_dir / "references" / "mir200-training.md"
-    training_md.parent.mkdir(parents=True, exist_ok=True)
-    training_md.write_text(render_training_markdown(course, root), encoding="utf-8")
+    # Indexing during search must preserve the shipped guides, as must a sample-free update.
+    if skill_dir is not None and sample:
+        notes = skill_dir / "references"
+        notes.mkdir(parents=True, exist_ok=True)
+        (notes / "mir200-thinking.md").write_text(render_thoughts_markdown(thought, root), encoding="utf-8")
+        (notes / "mir200-training.md").write_text(render_training_markdown(course, root), encoding="utf-8")
     return {
         "docs": len(docs),
         "sample": len(sample),
