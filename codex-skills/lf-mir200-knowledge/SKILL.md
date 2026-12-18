@@ -5,12 +5,12 @@ description: "LF/LFM2 翎风传奇 Mir200 服务端脚本与配置、NPC 对话�
 
 # LF Mir200 Knowledge
 
-## #CALL 多标签辅助文本的外层花括号
+## #CALL 文本整文件单块（用户强调的硬规则，禁止再犯）
 
-- 对采用外层块的多标签 `#CALL` 辅助文本，第一行 `[@首个标签]`，第二行独占 `{`，最后一行独占 `}`。一对花括号包住全部标签。先对照目标服能正常调用的同类文件，区分独立 NPC 主脚本和被调辅助文本。
-- 在菜单展示段后过早写 `}` 会把后续标签落在块外。典型症状是入口能开，点链接才报「不存在的 NPC 触发字段」。遇到 `load fail` 还要检查 `#CALL` 的路径基准、编码和入口标签。
-- 不要批量给每个标签各加一对花括号。先确认首尾位置和全部标签的覆盖范围，括号总数平衡仍可能有标签在块外。
-- 若目标工程提供 `tools/mir200-scriptcheck.py`，修改后复查 `wraps` 和 `blocks`。没有该工具时直接核对实际被调文件，逐一检查菜单链接指向的标签。
+- **凡是能被 `#CALL [文件] @标签` 调用的文本，整份文件只用一对 `{ }`**：`{` 放在第一个 `[@标签]` 的下一行（独占），`}` 放在文件最后一行（独占），两者之间包住文件里的全部标签。标签前可以有 `;` 注释，`{` 仍以首个标签的下一行为准。
+- 判断范围不是“辅助面板那几个文件”，而是**全服所有被 `#CALL` 的文本**：全量扫描 `#CALL [路径] @标签`，逐个查括号。LDFG 实测 67 个被调文本里 27 个违规（地图开放/军鼓/新爆率/通用NPC/后期奇遇/宝石升级/随机英雄NPC 等），违规写法包括每个标签各包一对、旧标签块后还有标签、以及文件完全没有 `{}`。
+- 任何中间位置的 `}` 都会把后面的标签关在块外：轻则点击报 `不存在的NPC触发字段`，重则 `#CALL` 时运行期报 `脚本关闭出错`（地图开放_刷新链接 多块时实测）。不要给每个标签各加一对花括号；括号总数平衡不代表全部标签在块内。
+- 若目标工程提供 `tools/mir200-scriptcheck.py`，修改后必须跑 `wraps`（覆盖全部被 `#CALL` 文本）和 `blocks`；当前 LDFG 为 67 个文本 0 异常。没有工具时写同口径扫描脚本逐一核对。
 
 ## 按症状查阅
 
@@ -22,7 +22,7 @@ description: "LF/LFM2 翎风传奇 Mir200 服务端脚本与配置、NPC 对话�
 - NPC 仍显示二维外观、装备挂点偏移、武器裁切或贴图不兼容，查[可选 3D 资源联调](references/client-3d-assets.md)。
 - 插件命令未注册、旧配置回写、增量包与实际客户端不一致，查[版本核对与回退](references/lf-release-checks.md)。用[只读补丁检查](scripts/check_lf_patch.py)核对清单及音效表。
 - 搜索随技能分发的经验文档可运行 `python <skill-dir>/scripts/lf_kb.py search "关键词" --source refs --limit 3`。结果给出技能相对路径和起始行。具体命令参数再对照 LF 手册与目标版本。
-- 任务/指引面板（`QMission-0`、`MissionPageCaptionList`、`QManage` 的 `OpenMissionDlg`/`ADDBUTTON`）、`不存在的NPC触发字段` 报错、`#CALL` 带前导反斜杠导致 `load fail`、辅助面板打不开、任务一步化压缩与等级礼包门槛、装备图标不可见排查，查 [任务面板与任务压缩](references/mission-page-and-quest-compression.md)。
+- 任务/指引面板（`QMission-0`、`MissionPageCaptionList`、`QManage` 的 `OpenMissionDlg`/`ADDBUTTON`）、`不存在的NPC触发字段` 报错、`#CALL` 文本整文件单块与 `load fail`/`脚本关闭出错`、辅助面板打不开、任务一步化压缩与等级礼包门槛、装备图标不可见排查，查 [任务面板与任务压缩](references/mission-page-and-quest-compression.md)。
 
 ## Overview
 
@@ -131,7 +131,7 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`. The full exp
 13n. Read `references/script-patterns-in-practice.md` when writing or fixing a real feature: `BREAK` inside a `#CALL`-ed label kills the **caller's** remaining statements (so replace it with a `GOTO` self-loop), empty `#IF` as an unconditional block, sentinel INI row (`进阶节点=999999`) to terminate a level-up loop, dual-track points (cumulative `U237` drives rank, `GAMEPOINT` is spendable), title sync waterfall (highest first, recycle-all-then-grant), timer double-safety plus the timer-ID occupancy map (1–253), `#OR` chaining, date-stamp daily reset, toggle-then-execute-once, the full first-drop reward chain (`GetStringPos`/`GetListString` two-level split/`AddTextListEx`/`DelTextList`/`GetItemFrom` source check/`UpdateItem`+`clearLinkItem`), `T`-variable state slots, and `ISDUMMY` login guard.
 13o. Read `references/tianjianjue-2004-config-atlas.md` when the target is a **live open-zone build** (天剑诀 / ApexM2 family) and the question is about its `Mir200` config files as a whole: which of the 795 `.ini` / 5161 `.txt` are actually configuration, the **measured field counts for that build** (`MerChant` 10, `MonGen` 9, `ItemRuleList` 40 flags + 10 price pairs, `EffectList` 45, `MonSpAbilList` 24, `MonHPProgress` 32), how `MonItems` was converted to `#CALL` drop scripts (1773/2165), the `CustomMagic`/`SmartMonster`/`CustomNPC` client-resource ini section maps, the restart-vs-reload matrix, and 12 measured traps (absolute `D:\MirServer2004\...` paths, SQLite `ApexM2.DB`, empty `GlobalValDesc`, 40 亿 exp overflow, `#NAME?` first rows, `ONKILLMON` dependency, `MagicListAC.Enabled=0` default). Read this **before** `envir-file-formats.md` whenever field positions matter.
 13p. 涉及地图制作、MAP 同步、能看见路却走不动、传送卡点、MapDir、地图资源分库、标字、MiniMap、缩圈或测试补丁时，先读 [Mir 地图制作与发布](references/mir-maps.md)。用 [只读双端校验工具](scripts/check_mir_maps.py) 检查目标地图和所有实际交付目录。
-13q. 涉及任务/成长指引面板、`NPC:xxx; 不存在的NPC触发字段`、`#CALL` 后 `load fail`、辅助面板打不开、任务链压缩成对话即领奖、等级礼包/等级门槛、装备图标不可见时，读 `references/mission-page-and-quest-compression.md`。
+13q. 涉及任务/成长指引面板、`NPC:xxx; 不存在的NPC触发字段`、`#CALL` 文本花括号导致 `load fail`/`脚本关闭出错`、辅助面板打不开、任务链压缩成对话即领奖、等级礼包/等级门槛、装备图标不可见时，读 `references/mission-page-and-quest-compression.md`。
 14. Inspect the most relevant project files before making claims or edits.
 15. For code/script edits, preserve original encoding and style, and modify only the requested files.
 16. Validate statically after edits with `validate` and targeted searches.
@@ -221,8 +221,8 @@ If the root moves, either pass `--root` or set `LF_MIR200_KB_ROOT`. The full exp
 - In `样本2Mir200`, "铭文" or hidden-property analysis must cross-check at least `CustomItemPropertyTextVarList.txt`, `ItemDescList.txt`, relevant NPC scripts, `QFunction-0.txt`, attack triggers, `GroupItemList.txt`, `GroupItemSkillPowerList.txt`, and `SkillPowerItemList.txt`. `ItemDescList.txt` is a discovery surface, not proof of runtime effect.
 - `#SAY` 文本里的 `<显示文字/@标签>` 必须一行一个链接、行尾 `\`；同一行多个链接或 `>` 后紧跟普通文字会让引擎把后续文字当触发字段，日志报 `NPC:xxx; 不存在的NPC触发字段:@标签> ...`。任务页跳转同样用 `<文字/@标签>`，不要用 `GOTO` 做页面分发。见 `references/mission-page-and-quest-compression.md`。
 - `GOTO` 是立即跳转、不返回：同一 `#ACT` 里写多行 `GOTO`/`goto` 只有第一条生效，`GOTO` 之后的清理/生成/检查全都不执行（实测：越境纠正开头 `GOTO @世界英雄解锁` 让后续阶段检查失效；刷新链接多行 `goto @生成阶段N` 只生成第一阶段）。多节点流程必须写成链式：每个标签末尾 `#IF <继续条件> #ACT GOTO @下一节点`；被 `#CALL` 的公共标签末尾不能留 `BREAK`（会中断调用方）。世界进度面板要提供可点击的 `<传送/@世界传送_N>` 链接（`SMALL G0 N` 拦截 + `MAPMOVE` 到该图入口），只写文字不算传送点。见 `references/mission-page-and-quest-compression.md` §9。
-- `#CALL [路径\文件.txt] @标签` 的方括号内用相对 `Envir` 的路径，**不要带前导反斜杠**；带前导 `\` 在 LDFG 当前引擎会 `script error, load fail`，表现为整份被调脚本（如 `辅助.txt`）失效、面板打不开。不要把老样本里的 `[\\...]` 历史写法当模板。
-- 辅助/功能面板异常：`load fail: 文件@标签` 查 `#CALL` 路径前导 `\`；若**面板能开但点链接报 `NPC:QFunction; 不存在的NPC触发字段:@xxx`**，查多标签 `#CALL` 目标文件（如 `辅助.txt`）的花括号块——必须 `[@首个标签]` 后第 2 行独占 `{`、**文件最后一行独占 `}`**，包住文件全部标签；`}` 若提前放在首标签结束处，后面的标签在块外、全部点不到（LDFG 实测误放第 142 行时 @无限仓库/@地图传送 等全报错）。`blocks` 深度为 0 不代表块包住了全部标签，要另行确认 `}` 在最后一个标签之后。不要整文件回退旧版。
+- `#CALL [路径\文件.txt] @标签` 的方括号内用相对 `Envir` 的路径。前导反斜杠**不是** `load fail` 的判据：LDFG 现有大量正常运行调用就是 `[\\通用NPC\\书店.txt]`、MonItems 的 `[\\\\新爆率\\...]`；实测 `load fail`/`脚本关闭出错` 的根因是**被调文本整文件花括号结构错误**（多块、提前闭合、漏块），不要按前导斜杠批量改坏几十处正常调用。
+- 遇到 `load fail: 文件@标签`、`脚本关闭出错`、面板能开但点链接报 `NPC:QFunction; 不存在的NPC触发字段:@xxx`：先跑 `mir200-scriptcheck.py --section wraps`，确认**每个被 `#CALL` 文本**都满足「首个标签下一行独占 `{`、文件最后一行独占 `}`、中间无其它独立 `{}`、全部标签在块内」。LDFG 实测：辅助.txt 提前第142行 `}`、地图开放.txt 三对块、新爆率/军鼓/通用NPC 每标签各一对，分别导致点击报错、刷新链接脚本关闭出错、load fail。`blocks` 深度为 0 不能证明块包住全部标签。不要整文件回退旧版。
 - 任务压缩成“对话即领奖/传送”时，每个领奖分支固定顺序：`CHECK [flag] 1` 防重领 → `CHECKLEVELEX`/`CHECKGOLD` 门槛 → `CHECKBAGSIZE` → `#ACT SET [flag] 1` + `GIVE`/`CHANGEEXP`/`GAMEGOLD`/`MAPMOVE`，所有失败与成功分支都写 `BREAK`（防止 `#IF` waterfall 串到下一块）。奖励档位按等级指数增长，每档独立 flag。
 - 装备“看不见”先核对 `GEEM2.db` 的 `StdItems` 字段（Index/Name/Shape/Looks）是否真的被改，再查 `StdItems` Idx 是否连续；字段未改时重点查客户端 `登录器/补丁文件夹/Data/Items.wzl` 是否被 18 KB 精简空壳覆盖了原图标库（`.wzx` 槽数大而 `.wzl` 极小即为异常）。
 - Mir200 color values are numeric palette IDs from `0-255`, not arbitrary RGB input. For color work, use `references/mir200-256-colors.md` and the official color-related chapters before choosing numbers.
