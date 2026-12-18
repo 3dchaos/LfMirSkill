@@ -38,7 +38,7 @@ tests/test_install_codex_skill.py  # 安装包与知识库伴随关系测试
 - [最小补丁](codex-skills/lf-mir200-knowledge/references/client-patch-minimal.md) 按实际角色、物品、特效和声音追踪帧依赖。[可选 3D 资源](codex-skills/lf-mir200-knowledge/references/client-3d-assets.md)覆盖模型回退、挂点、画布和体积核验。
 - [活动与副本](codex-skills/lf-mir200-knowledge/references/lf-battle-royale.md)提供多房间、缩圈、机器人和重连的回放场景。[物品与收益](codex-skills/lf-mir200-knowledge/references/mir-item-lifecycle.md)覆盖爆率、技能、称号、仓库和发奖对账。
 - [交付与回退](codex-skills/lf-mir200-knowledge/references/lf-release-checks.md)说明如何核实实际加载版本。[check_lf_patch.py](codex-skills/lf-mir200-knowledge/scripts/check_lf_patch.py) 可只读核对多个目录的 SHA-256 清单与音效表，无需启动服务。
-- [任务面板与任务压缩](codex-skills/lf-mir200-knowledge/references/mission-page-and-quest-compression.md) 记录 `QMission-0`/`MissionPageCaptionList`/`QManage` 面板体系、`不存在的NPC触发字段` 与 `load fail`（`#CALL` 前导反斜杠、多标签文件整文件 `{ }` 块必须包住全部标签）的写法约束、辅助面板恢复顺序、任务一步领奖模板与等级礼包门槛、`StdItems`/`Items.wzl` 图标不可见排查。
+- [任务面板与任务压缩](codex-skills/lf-mir200-knowledge/references/mission-page-and-quest-compression.md) 记录 `QMission-0`/`MissionPageCaptionList`/`QManage` 面板体系、`不存在的NPC触发字段` 与 `load fail`（`#CALL` 前导反斜杠、多标签文件整文件 `{ }` 块必须包住全部标签）的写法约束、辅助面板恢复顺序、任务一步领奖模板与等级礼包门槛、`StdItems`/`Items.wzl` 图标不可见排查；世界进度面板传送点做法与 `GOTO` 不返回导致的链式修复（越境纠正/动态门刷新）。
 - 直接检索技能随附的经验文档可运行 `python codex-skills/lf-mir200-knowledge/scripts/lf_kb.py search "全爆" --source refs --limit 3`。此模式不依赖本地样本索引，也不把经验记为官方手册。
 
 这个 skill 用于：
